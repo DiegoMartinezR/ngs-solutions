@@ -1188,6 +1188,23 @@
         ]
       },
       {
+        "id": "SliderHeroNgs",
+        "name": "Slider Hero NGS con Carrusel Vertical",
+        "image": "slider-simple.png",
+        "data": [
+          "class",
+          "bool:autoScroll:Auto Desplazamiento Vertical",
+          "text:speed:Velocidad de Scroll (segundos)",
+          "bool:pauseOnHover:Pausar al pasar el cursor"
+        ],
+        "using": {
+          "model": "Slider"
+        },
+        "generals": [
+          "phone_whatsapp"
+        ]
+      },
+      {
         "id": "SliderLarBis",
         "name": "Slider Hero LarBis (Full Screen + Interactivo)",
         "image": "slider-simple.png",
@@ -1521,6 +1538,7 @@
           "section_categories",
           "section_subcategories",
           "section_amenities",
+          "section_tags",
           "dat_prices",
           "section_prices",
           "section_stores",
@@ -2265,6 +2283,21 @@
           "with": [
             "subcategories"
           ]
+        }
+      },
+      {
+        "id": "CategoryGridNGS",
+        "name": "Grid de Categorías NGS (EAS Retail Security)",
+        "image": "categories-grid.png",
+        "data": [
+          "class",
+          "title",
+          "subtitle",
+          "button_text",
+          "button_link"
+        ],
+        "using": {
+          "model": "Category"
         }
       },
       {
@@ -4057,6 +4090,24 @@
         ]
       },
       {
+        "id": "BannerNGSLeft",
+        "name": "Banner NGS Izquierdo (EAS Retail Security)",
+        "image": "banner-premium-campaign.png",
+        "data": [
+          "title",
+          "description",
+          "button_text",
+          "button_link",
+          "secondary_button_text",
+          "secondary_button_link",
+          "image",
+          "background",
+          "class",
+          "class_title",
+          "class_button"
+        ]
+      },
+      {
         "id": "BannerFimesacContact",
         "name": "Banner con Formulario de Contacto (BannerFimesacContact)",
         "image": "banner-multivet.png",
@@ -4111,6 +4162,18 @@
           "class_container",
           "class_title",
           "class_button"
+        ]
+      },
+      {
+        "id": "Bannerb2b",
+        "name": "Banner B2B (3 Imágenes)",
+        "image": "banner-simple.png",
+        "data": [
+          "title",
+          "button_link",
+          "class_section",
+          "class_container",
+          "class_title"
         ]
       }
     ]
@@ -4612,6 +4675,19 @@
             "features"
           ]
         }
+      },
+      {
+        "id": "ProductDetailReview",
+        "name": "Reseñas de Producto (Desglose y Calificaciones)",
+        "image": "product-detail-rainstar.png",
+        "data": [
+          "title",
+          "class"
+        ],
+        "using": {
+          "model": "Item",
+          "limit": 1
+        }
       }
     ]
   },
@@ -4967,6 +5043,28 @@
           "address",
           "phone_contact",
           "location",
+          "mundoweb_leads_api_key"
+        ]
+      },
+      {
+        "id": "ContactLarbis",
+        "name": "ContactLarbis",
+        "data": [
+          "redirect",
+          "class_section",
+          "title",
+          "description",
+          "class_form_container",
+          "class_title",
+          "class_description",
+          "class_button_form"
+        ],
+        "generals": [
+          "email_contact",
+          "address",
+          "phone_contact",
+          "location",
+          "schedule",
           "mundoweb_leads_api_key"
         ]
       },
@@ -5443,6 +5541,9 @@
           "select:variant:Estilo de Variante:original|Original (Redondeado),rounded-none|Bordes Rectos (Fimesac)",
           "title",
           "subtitle",
+          "description",
+          "button_text",
+          "button_link",
           "title_all",
           "posts_per_page",
           "blog_url",
@@ -5450,6 +5551,7 @@
           "view_all_text",
           "class_section",
           "class_title",
+          "class_description",
           "class_title_all",
           "class_card",
           "class_button",
@@ -7008,6 +7110,23 @@
             "image"
           ]
         }
+      },
+      {
+        "id": "PartnerClientsMarquee",
+        "name": "Marquesina Doble Clientes / Aliados (NGS)",
+        "image": "partner-carousel.png",
+        "data": [
+          "title",
+          "subtitle",
+          "background"
+        ],
+        "using": {
+          "model": "Partner",
+          "fields": [
+            "name",
+            "image"
+          ]
+        }
       }
     ]
   },
@@ -7337,6 +7456,30 @@
             "features",
             "specifications"
           ]
+        },
+        "generals": [
+          "whatsapp_advisors",
+          "phone_whatsapp"
+        ]
+      },
+      {
+        "id": "ServicesCards",
+        "name": "Cards y Soluciones EAS (Notch & Detalle)",
+        "image": "service-grid.png",
+        "data": [
+          "title",
+          "subtitle",
+          "description",
+          "badge",
+          "class"
+        ],
+        "using": {
+          "model": "Service",
+          "with": [
+            "features",
+            "category"
+          ],
+          "type": "many"
         },
         "generals": [
           "whatsapp_advisors",
@@ -7891,6 +8034,50 @@
         ],
         "using": {
           "model": "Sector"
+        }
+      }
+    ]
+  },
+  {
+    "id": "b2bproduct",
+    "icon": "mdi mdi-cube-send",
+    "name": "Productos B2B",
+    "options": [
+      {
+        "id": "ProductB2BLarbis",
+        "name": "Productos B2B Larbis",
+        "image": "product-b2b-larbis.png",
+        "data": [
+          "class_section",
+          "title",
+          "description"
+        ],
+        "generals": [
+          "whatsapp_advisors",
+          "phone_contact"
+        ],
+        "using": {
+          "model": "B2bProduct"
+        }
+      },
+      {
+        "id": "B2bBannerProductLarbis",
+        "name": "Banners B2B con Productos Larbis",
+        "image": "b2b-banner-product-larbis.png",
+        "data": [
+          "class_section",
+          "title",
+          "description"
+        ],
+        "generals": [
+          "whatsapp_advisors",
+          "phone_contact"
+        ],
+        "using": {
+          "model": "B2bBanner",
+          "with": [
+            "items"
+          ]
         }
       }
     ]

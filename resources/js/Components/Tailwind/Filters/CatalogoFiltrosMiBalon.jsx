@@ -346,6 +346,7 @@ const CatalogoFiltrosMiBalon = ({
                 coleccion: false,
                 tienda: false,
                 amenidades: false,
+                etiquetas: false,
             };
         }
         // En mobile/tablet puedes mantener el comportamiento anterior
@@ -358,6 +359,7 @@ const CatalogoFiltrosMiBalon = ({
             coleccion: false,
             tienda: false,
             amenidades: false,
+            etiquetas: false,
         };
     });
 
@@ -431,42 +433,54 @@ const CatalogoFiltrosMiBalon = ({
             if (GET.store) {
                 params.store_slugs = GET.store;
             }
+            if (GET.tag) {
+                params.tag_slugs = GET.tag;
+            }
 
             // Solo hacer la petición si hay slugs que convertir
             if (Object.keys(params).length > 0) {
                 const response = await itemsRest.convertSlugs(params);
 
                 if (response.status === 200) {
-                    const newFilters = {
-                        ...selectedFilters,
+                    setSelectedFilters((prev) => ({
+                        ...prev,
                         category_id: Array.isArray(response.data.category_ids)
                             ? response.data.category_ids
                             : response.data.category_ids
                                 ? [response.data.category_ids]
-                                : [],
-                        brand_id: Array.isArray(response.data.brand_ids) ? response.data.brand_ids : (response.data.brand_ids ? [response.data.brand_ids] : []),
+                                : prev.category_id,
+                        brand_id: Array.isArray(response.data.brand_ids)
+                            ? response.data.brand_ids
+                            : response.data.brand_ids
+                                ? [response.data.brand_ids]
+                                : prev.brand_id,
                         subcategory_id: Array.isArray(
                             response.data.subcategory_ids,
                         )
                             ? response.data.subcategory_ids
                             : response.data.subcategory_ids
                                 ? [response.data.subcategory_ids]
-                                : [],
+                                : prev.subcategory_id,
                         collection_id: Array.isArray(
                             response.data.collection_ids,
                         )
                             ? response.data.collection_ids
                             : response.data.collection_ids
                                 ? [response.data.collection_ids]
-                                : [],
+                                : prev.collection_id,
                         store_id: Array.isArray(response.data.store_ids)
                             ? response.data.store_ids
                             : response.data.store_ids
                                 ? [response.data.store_ids]
-                                : [],
-                    };
-
-                    setSelectedFilters(newFilters);
+                                : prev.store_id,
+                        ...(response.data.tag_ids
+                            ? {
+                                tag_id: Array.isArray(response.data.tag_ids)
+                                    ? response.data.tag_ids
+                                    : [response.data.tag_ids],
+                            }
+                            : {}),
+                    }));
                 }
             }
         } catch (error) {
@@ -1101,6 +1115,17 @@ const CatalogoFiltrosMiBalon = ({
             });
 
             // Update all filter options from backend summary
+            const summaryTags = Array.isArray(response?.summary?.tags)
+                ? response.summary.tags
+                : [];
+            if (summaryTags.length > 0) {
+                setTags((prev) => {
+                    const map = new Map(prev.map((t) => [t.id, t]));
+                    summaryTags.forEach((t) => map.set(t.id, t));
+                    return Array.from(map.values());
+                });
+            }
+
             setValidFilterCounts({
                 categories: response?.summary?.categories || [],
                 brands: response?.summary?.brands || [],
@@ -1108,7 +1133,7 @@ const CatalogoFiltrosMiBalon = ({
                 collections: response?.summary?.collections || [],
                 stores: response?.summary?.stores || [],
                 priceRanges: !data?.dat_prices ? (response?.summary?.priceRanges || []) : [],
-                tags: response?.summary?.tags || [],
+                tags: summaryTags,
                 amenities: response?.summary?.amenities || data?.amenities || []
             });
         } catch (error) {
@@ -1234,6 +1259,9 @@ const CatalogoFiltrosMiBalon = ({
             setSubcategories(allSubs);
             setStores(filteredData.stores || []);
             setPriceRanges(filteredData.priceRanges || []);
+            if (Array.isArray(filteredData.tags) && filteredData.tags.length > 0) {
+                setTags(filteredData.tags);
+            }
 
             // Convert slugs from GET parameters to IDs AFTER data is loaded
             setTimeout(() => {
@@ -1490,10 +1518,25 @@ const CatalogoFiltrosMiBalon = ({
     const [searchCollection, setSearchCollection] = useState("");
     const [searchStore, setSearchStore] = useState("");
     const [searchAmenity, setSearchAmenity] = useState("");
+    const [searchTag, setSearchTag] = useState("");
 
     // Filtrar amenidades según el input
     const filteredAmenities = amenities.filter((amenity) =>
         amenity.name.toLowerCase().includes(searchAmenity.toLowerCase()),
+    );
+
+    // Filtrar etiquetas según el input (respetando las etiquetas válidas para la categoría/subcategoría seleccionada)
+    const hasCategoryOrSubcategoryFilter =
+        (selectedFilters.category_id && selectedFilters.category_id.length > 0) ||
+        (selectedFilters.subcategory_id && selectedFilters.subcategory_id.length > 0);
+    const availableTags =
+        validFilterCounts && Array.isArray(validFilterCounts.tags)
+            ? validFilterCounts.tags
+            : hasCategoryOrSubcategoryFilter
+                ? []
+                : tags;
+    const filteredTags = availableTags.filter((tag) =>
+        tag.name?.toLowerCase().includes(searchTag.toLowerCase()),
     );
     console.log("data precio", data?.dat_prices);
     // Obtener rangos de precios - priorizar data.dat_prices si existe, luego los que vienen del backend
@@ -1669,7 +1712,7 @@ const CatalogoFiltrosMiBalon = ({
             id={data?.element_id || null}
             className="py-4 lg:py-12 bg-gradient-to-br from-gray-50/50 via-white to-blue-50/30"
         >
-            <div className="mx-auto px-primary 2xl:px-0 2xl:max-w-7xl">
+            <div className="mx-auto px-5 2xl:max-w-[1440px]">
                 {/* Header mejorado con estadísticas y acciones rápidas */}
                 <motion.div
                     className="flex flex-col md:flex-row md:justify-between items-start md:items-center mb-6 lg:mb-8 lg:pb-6 "
@@ -1686,7 +1729,7 @@ const CatalogoFiltrosMiBalon = ({
                         >
                             <TextWithHighlight
                                 text={data?.title || "Nuestro *Catálogo*"}
-                                className="text-neutral-dark font-title "
+                                className="text-neutral-dark font-title"
                                 color="bg-secondary"
                             />
                         </h2>
@@ -2084,8 +2127,8 @@ const CatalogoFiltrosMiBalon = ({
                                         </motion.div>
                                     )}
 
-                                    {/* Sección Marcas Mejorada */}
-                                    {data?.section_brands && (
+                                    {/* Sección Marcas Mejorada (oculta) */}
+                                    {false && data?.section_brands && (
                                         <motion.div
                                             className={
                                                 modernFilterStyles.filterSection
@@ -3187,6 +3230,202 @@ const CatalogoFiltrosMiBalon = ({
                                         </motion.div>
                                     )}
 
+                                    {/* Sección Etiquetas */}
+                                    {(data?.section_tags == null ||
+                                    data?.section_tags === ""
+                                        ? availableTags.length > 0
+                                        : Boolean(data.section_tags) &&
+                                          data.section_tags !== "false" &&
+                                          data.section_tags !== "0") && (
+                                        <motion.div
+                                            className={
+                                                modernFilterStyles.filterSection
+                                            }
+                                            initial={{ opacity: 0, y: 20 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{ delay: 0.48 }}
+                                        >
+                                            <motion.button
+                                                onClick={() =>
+                                                    toggleSection("etiquetas")
+                                                }
+                                                className={
+                                                    modernFilterStyles.filterButton
+                                                }
+                                                whileHover={
+                                                    filterAnimations.hover
+                                                }
+                                                whileTap={filterAnimations.tap}
+                                            >
+                                                <div className="flex items-center gap-3">
+                                                    <motion.div
+                                                        className="p-2 bg-primary rounded-full shadow-md"
+                                                        animate={{
+                                                            rotate: sections.etiquetas
+                                                                ? 360
+                                                                : 0,
+                                                        }}
+                                                        transition={{
+                                                            duration: 0.3,
+                                                        }}
+                                                    >
+                                                        <Hash className="h-4 w-4 text-white" />
+                                                    </motion.div>
+                                                    <div className="text-left">
+                                                        <span className="font-semibold text-neutral-dark">
+                                                            Etiquetas
+                                                        </span>
+                                                        <p className="text-xs text-neutral-dark">
+                                                            Filtra por etiqueta
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <motion.div
+                                                    animate={{
+                                                        rotate: sections.etiquetas
+                                                            ? 180
+                                                            : 0,
+                                                    }}
+                                                    transition={{
+                                                        duration: 0.3,
+                                                    }}
+                                                >
+                                                    <ChevronDown className="h-5 w-5 text-neutral-dark" />
+                                                </motion.div>
+                                            </motion.button>
+
+                                            <AnimatePresence>
+                                                {sections.etiquetas && (
+                                                    <motion.div
+                                                        className={`mt-4 p-4 ${modernFilterStyles.filterContent}`}
+                                                        {...filterAnimations.section}
+                                                    >
+                                                        {/* Barra de búsqueda para etiquetas */}
+                                                        <div className="relative mb-4">
+                                                            <motion.div className="absolute left-4 top-4 z-[99]">
+                                                                <Search className="h-4 w-4" />
+                                                            </motion.div>
+                                                            <input
+                                                                type="text"
+                                                                placeholder="Buscar etiquetas..."
+                                                                className={
+                                                                    modernFilterStyles.searchInput
+                                                                }
+                                                                value={
+                                                                    searchTag
+                                                                }
+                                                                onChange={(e) =>
+                                                                    setSearchTag(
+                                                                        e.target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                            />
+                                                        </div>
+
+                                                        {/* Lista de etiquetas */}
+                                                        <div className="space-y-2 max-h-[250px] overflow-y-auto custom-scrollbar">
+                                                            <AnimatePresence>
+                                                                {filteredTags.length >
+                                                                0 ? (
+                                                                    filteredTags.map(
+                                                                        (
+                                                                            tag,
+                                                                            index,
+                                                                        ) => (
+                                                                            <motion.label
+                                                                                key={
+                                                                                    tag.id
+                                                                                }
+                                                                                className={
+                                                                                    modernFilterStyles.label
+                                                                                }
+                                                                                {...filterAnimations.item}
+                                                                                transition={{
+                                                                                    delay:
+                                                                                        index *
+                                                                                        0.05,
+                                                                                }}
+                                                                            >
+                                                                                <input
+                                                                                    type="checkbox"
+                                                                                    className={
+                                                                                        modernFilterStyles.checkbox
+                                                                                    }
+                                                                                    onChange={() =>
+                                                                                        handleFilterChange(
+                                                                                            "tag_id",
+                                                                                            tag.id,
+                                                                                        )
+                                                                                    }
+                                                                                    checked={selectedFilters.tag_id?.includes(
+                                                                                        tag.id,
+                                                                                    )}
+                                                                                />
+                                                                                <div className="flex items-center gap-2 min-w-0">
+                                                                                    {tag.background_color && (
+                                                                                        <span
+                                                                                            className="w-2.5 h-2.5 rounded-full shrink-0 border border-black/10"
+                                                                                            style={{
+                                                                                                backgroundColor:
+                                                                                                    tag.background_color,
+                                                                                            }}
+                                                                                        />
+                                                                                    )}
+                                                                                    <span className="text-sm line-clamp-1 font-medium text-neutral-dark transition-colors duration-200">
+                                                                                        {
+                                                                                            tag.name
+                                                                                        }
+                                                                                    </span>
+                                                                                </div>
+                                                                                {selectedFilters.tag_id?.includes(
+                                                                                    tag.id,
+                                                                                ) && (
+                                                                                    <motion.div
+                                                                                        className="ml-auto"
+                                                                                        initial={{
+                                                                                            scale: 0,
+                                                                                        }}
+                                                                                        animate={{
+                                                                                            scale: 1,
+                                                                                        }}
+                                                                                        exit={{
+                                                                                            scale: 0,
+                                                                                        }}
+                                                                                    >
+                                                                                        <CheckCircle2 className="h-4 w-4 text-primary" />
+                                                                                    </motion.div>
+                                                                                )}
+                                                                            </motion.label>
+                                                                        ),
+                                                                    )
+                                                                ) : (
+                                                                    <motion.div
+                                                                        className="text-center py-6 text-neutral-dark"
+                                                                        initial={{
+                                                                            opacity: 0,
+                                                                        }}
+                                                                        animate={{
+                                                                            opacity: 1,
+                                                                        }}
+                                                                    >
+                                                                        <Hash className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                                                                        <p className="text-sm">
+                                                                            No
+                                                                            se
+                                                                            encontraron
+                                                                            etiquetas
+                                                                        </p>
+                                                                    </motion.div>
+                                                                )}
+                                                            </AnimatePresence>
+                                                        </div>
+                                                    </motion.div>
+                                                )}
+                                            </AnimatePresence>
+                                        </motion.div>
+                                    )}
+
                                     {/* Chips de filtros activos mejorados */}
                                     <motion.div
                                         className="mt-6 pt-6 border-t border-gray-200/60"
@@ -3641,9 +3880,9 @@ const CatalogoFiltrosMiBalon = ({
                                             whileTap={{ scale: 0.98 }}
                                         >
                                             <div className="flex items-center justify-center gap-3">
-                                                <Trash className="h-5 w-5" />
+                                                <Trash className="h-5 w-5 text-white" />
 
-                                                <span>
+                                                <span className="text-white">
                                                     Limpiar todos los filtros
                                                 </span>
                                             </div>

@@ -11,8 +11,9 @@ const SYSTEM_FIELDS = [
     { key: "categoria", dbKey: "category_id", label: "Categoría", required: true, description: "Categoría principal" },
     { key: "precio", dbKey: "price", label: "Precio", required: false, description: "Precio de venta normal" },
     { key: "descripcion", dbKey: "description", label: "Descripción", required: false, description: "Detalle completo del producto" },
-    { key: "imagen", dbKey: "image", label: "Imagen Principal (URL)", required: false, description: "Link de imagen (se descarga y convierte a WebP)" },
-    { key: "galeria", dbKey: "image", label: "Galería de Imágenes (URLs)", required: false, description: "Links separados por comas" },
+    { key: "imagen", dbKey: "image", label: "Imagen Principal", required: false, description: "Nombre de archivo local en storage/app/images/item/ o URL (http/https)" },
+    { key: "galeria", dbKey: "image", label: "Galería de Imágenes", required: false, description: "Nombres de archivos locales o URLs separados por comas" },
+    { key: "pdf", dbKey: "pdf", label: "Ficha Técnica / PDF", required: false, description: "Nombre(s) de archivo PDF en storage/app/images/item/ o URL(s) separados por comas" },
     { key: "marca", dbKey: "brand_id", label: "Marca", required: false, description: "Fabricante / Marca" },
     { key: "collection", dbKey: "collection_id", label: "Colección", required: false, description: "Colección o línea de productos" },
     { key: "subcategoria", dbKey: "subcategory_id", label: "Subcategoría", required: false, description: "Subcategoría" },
@@ -28,6 +29,7 @@ const SYSTEM_FIELDS = [
     { key: "promociones", dbKey: "tags", label: "Etiquetas / Tags", required: false, description: "Etiquetas separadas por comas" },
     { key: "caracteristicas", dbKey: "features", label: "Características", required: false, description: "Lista de características o viñetas separadas por comas" },
     { key: "especificaciones_principales", dbKey: "specs", label: "Especificaciones Principales", required: false, description: "Especificaciones destacadas en formato Título: Descripción y separados por coma" },
+    { key: "especificaciones_generales", dbKey: "specs", label: "Especificaciones Generales", required: false, description: "Formato Título: Descripción separados por comas (mostradas en detalle del producto)" },
     { key: "especificaciones_tecnicas", dbKey: "specs", label: "Especificaciones Técnicas", required: false, description: "Formato Clave: Valor/Clave: Valor o separadas por slash y dos puntos" },
     { key: "es_nuevo", dbKey: "is_new", label: "Es Nuevo", required: false, description: "1 / Sí / True" },
     { key: "en_oferta", dbKey: "offering", label: "En Oferta", required: false, description: "1 / Sí / True" },
@@ -64,6 +66,7 @@ const ModalImportItem = ({ gridRef, modalRef, excelTemplate }) => {
         // Reglas de negocio especiales evaluadas en Fillable
         if (field.key === "caracteristicas") return Fillable.has("items", "is_features");
         if (field.key === "especificaciones_principales") return Fillable.has("items", "is_main_specifications");
+        if (field.key === "especificaciones_generales") return Fillable.has("items", "is_specifications");
         if (field.key === "especificaciones_tecnicas") return Fillable.has("items", "is_specifications");
         if (field.key === "atributos" || field.key === "valores") return Fillable.has("items", "is_attributes") || Fillable.has("items", "atributo");
         if (field.key === "promociones") return Fillable.has("items", "is_tags");

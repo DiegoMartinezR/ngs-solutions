@@ -142,7 +142,7 @@ const Partners = ({ details }) => {
           dataField: 'image',
           caption: 'Imagen',
           cellTemplate: (container, { data }) => {
-            ReactAppend(container, <img src={`/storage/images/partner/${data.image}`} style={{ width: '80px', height: '80px', objectFit: 'cover', objectPosition: 'center', borderRadius: '4px' }} onError={e => e.target.src = '/api/cover/thumbnail/null'} />)
+            ReactAppend(container, <img src={`/storage/images/partner/${data.image}`} style={{ width: '80px', height: '80px', objectFit: 'contain', objectPosition: 'center', borderRadius: '4px', backgroundColor: '#f8f9fa' }} onError={e => e.target.src = '/api/cover/thumbnail/null'} />)
           }
         },
         {

@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use App\Models\dxDataGrid;
 use App\Http\Classes\dxResponse;
 
@@ -464,50 +465,46 @@ class ItemController extends BasicController
             if ((empty($selectedBrands) && empty($selectedCategories) && empty($selectedSubcategories) && empty($selectedCollections) && empty($selectedStores)) && $request->filter) {
                 $filter = $request->filter;
                 if (is_array($filter)) {
-                    foreach ($filter as $f1) {
-                        if (is_array($f1)) {
-                            // Manejar tanto formato plano como anidado
-                            foreach ($f1 as $f2) {
-                                if (is_array($f2) && count($f2) >= 3) {
-                                    // Manejar tanto brand.id como brand.slug
-                                    if (($f2[0] === 'brand.slug' || $f2[0] === 'brand.id') && $f2[1] === '=') {
-                                        $selectedBrands[] = $f2[2];
-                                    } elseif (($f2[0] === 'category.slug' || $f2[0] === 'category.id') && $f2[1] === '=') {
-                                        $selectedCategories[] = $f2[2];
-                                    } elseif (($f2[0] === 'subcategory.slug' || $f2[0] === 'subcategory.id') && $f2[1] === '=') {
-                                        $selectedSubcategories[] = $f2[2];
-                                    } elseif (($f2[0] === 'collection.slug' || $f2[0] === 'collection.id') && $f2[1] === '=') {
-                                        $selectedCollections[] = $f2[2];
-                                    } elseif (($f2[0] === 'store.slug' || $f2[0] === 'store.id') && $f2[1] === '=') {
-                                        $selectedStores[] = $f2[2];
-                                    } elseif ($f2[0] === 'item_tag.tag_id' && $f2[1] === '=') {
-                                        $selectedTags[] = $f2[2];
-                                    } elseif ($f2[0] === 'item_amenity.amenity_id' && $f2[1] === '=') {
-                                        $selectedAmenities[] = $f2[2];
-                                    }
-                                }
+                    $extractFilterConditions = function ($node) use (
+                        &$extractFilterConditions,
+                        &$selectedBrands,
+                        &$selectedCategories,
+                        &$selectedSubcategories,
+                        &$selectedCollections,
+                        &$selectedStores,
+                        &$selectedTags,
+                        &$selectedAmenities
+                    ) {
+                        if (!is_array($node)) {
+                            return;
+                        }
+                        // Hoja de condición plana: [campo, operador, valor]
+                        if (count($node) >= 3 && is_string($node[0]) && is_string($node[1])) {
+                            if (($node[0] === 'brand.slug' || $node[0] === 'brand.id') && $node[1] === '=') {
+                                $selectedBrands[] = $node[2];
+                            } elseif (($node[0] === 'category.slug' || $node[0] === 'category.id') && $node[1] === '=') {
+                                $selectedCategories[] = $node[2];
+                            } elseif (($node[0] === 'subcategory.slug' || $node[0] === 'subcategory.id') && $node[1] === '=') {
+                                $selectedSubcategories[] = $node[2];
+                            } elseif (($node[0] === 'collection.slug' || $node[0] === 'collection.id') && $node[1] === '=') {
+                                $selectedCollections[] = $node[2];
+                            } elseif (($node[0] === 'store.slug' || $node[0] === 'store.id') && $node[1] === '=') {
+                                $selectedStores[] = $node[2];
+                            } elseif ($node[0] === 'item_tag.tag_id' && $node[1] === '=') {
+                                $selectedTags[] = $node[2];
+                            } elseif ($node[0] === 'item_amenity.amenity_id' && $node[1] === '=') {
+                                $selectedAmenities[] = $node[2];
                             }
-                            // También manejar formato plano directo
-                            if (count($f1) >= 3) {
-                                // Manejar tanto brand.id como brand.slug
-                                if (($f1[0] === 'brand.slug' || $f1[0] === 'brand.id') && $f1[1] === '=') {
-                                    $selectedBrands[] = $f1[2];
-                                } elseif (($f1[0] === 'category.slug' || $f1[0] === 'category.id') && $f1[1] === '=') {
-                                    $selectedCategories[] = $f1[2];
-                                } elseif (($f1[0] === 'subcategory.slug' || $f1[0] === 'subcategory.id') && $f1[1] === '=') {
-                                    $selectedSubcategories[] = $f1[2];
-                                } elseif (($f1[0] === 'collection.slug' || $f1[0] === 'collection.id') && $f1[1] === '=') {
-                                    $selectedCollections[] = $f1[2];
-                                } elseif (($f1[0] === 'store.slug' || $f1[0] === 'store.id') && $f1[1] === '=') {
-                                    $selectedStores[] = $f1[2];
-                                } elseif ($f1[0] === 'item_tag.tag_id' && $f1[1] === '=') {
-                                    $selectedTags[] = $f1[2];
-                                } elseif ($f1[0] === 'item_amenity.amenity_id' && $f1[1] === '=') {
-                                    $selectedAmenities[] = $f1[2];
-                                }
+                            return;
+                        }
+                        foreach ($node as $child) {
+                            if (is_array($child)) {
+                                $extractFilterConditions($child);
                             }
                         }
-                    }
+                    };
+
+                    $extractFilterConditions($filter);
                 }
             }
 
@@ -806,8 +803,61 @@ class ItemController extends BasicController
                 $subcategories = Item::getForeign($i4subcategory, SubCategory::class, 'subcategory_id');
             }
 
-            // 5. TAGS: usar originalBuilder (independientes por ahora)
-            $tags = Item::getForeignMany($originalBuilder, ItemTag::class, Tag::class, 'tag_id');
+            // 5. TAGS: obtener etiquetas activas y visibles que tienen items visibles
+            // Si hay categoría(s) o subcategoría(s) seleccionadas, filtrar solo etiquetas de productos que pertenecen a ellas
+            try {
+                $tagsQuery = Tag::select('tags.*')
+                    ->distinct()
+                    ->join('item_tags', 'tags.id', '=', 'item_tags.tag_id')
+                    ->join('items', 'items.id', '=', 'item_tags.item_id')
+                    ->where('items.status', true)
+                    ->where('items.visible', true)
+                    ->where('tags.status', true)
+                    ->where('tags.visible', true)
+                    ->where(function ($q) {
+                        $q->where('tags.tag_type', 'item')
+                          ->orWhereNull('tags.tag_type');
+                    })
+                    ->where(function ($q) {
+                        $q->where('tags.promotional_status', 'permanent')
+                          ->orWhere('tags.promotional_status', 'active')
+                          ->orWhereNull('tags.promotional_status');
+                    });
+
+                if (!empty($selectedCategories)) {
+                    $tagCategoryIds = [];
+                    foreach ($selectedCategories as $catVal) {
+                        $cat = Category::where('id', $catVal)->orWhere('slug', $catVal)->first(['id']);
+                        if ($cat) {
+                            $tagCategoryIds[] = $cat->id;
+                        }
+                    }
+                    if (!empty($tagCategoryIds)) {
+                        $tagsQuery->whereIn('items.category_id', array_unique($tagCategoryIds));
+                    }
+                }
+
+                if (!empty($selectedSubcategories)) {
+                    $tagSubcategoryIds = [];
+                    foreach ($selectedSubcategories as $subVal) {
+                        $sub = SubCategory::where('id', $subVal)->orWhere('slug', $subVal)->first(['id']);
+                        if ($sub) {
+                            $tagSubcategoryIds[] = $sub->id;
+                        }
+                    }
+                    if (!empty($tagSubcategoryIds)) {
+                        $tagsQuery->whereIn('items.subcategory_id', array_unique($tagSubcategoryIds));
+                    }
+                }
+
+                $tags = $tagsQuery
+                    ->orderByRaw('COALESCE(tags.order_index, 999999) ASC')
+                    ->orderBy('tags.name', 'ASC')
+                    ->get();
+            } catch (\Throwable $e) {
+                Log::error('Error obteniendo tags: ' . $e->getMessage());
+                $tags = Item::getForeignMany($originalBuilder, ItemTag::class, Tag::class, 'tag_id');
+            }
 
             // 6. AMENITIES: obtener amenidades que tienen items visibles
             try {
@@ -1017,7 +1067,7 @@ class ItemController extends BasicController
             }
 
             // ── Prioridad 3: Filtro dinámico (category / brand / etc.) ────────
-            if ($relatedItems->isEmpty()) {
+            if ($relatedItems->isEmpty() && !in_array($filter, ['none', 'manual_or_group', 'manual'])) {
                 $query = Item::where('id', '!=', $product->id)
                     ->where('status', true)
                     ->where('visible', true)
@@ -1494,6 +1544,25 @@ class ItemController extends BasicController
                 $storeSlugs = is_array($request->store_slugs) ? $request->store_slugs : explode(',', $request->store_slugs);
                 $storeIds = Store::whereIn('slug', $storeSlugs)->pluck('id')->toArray();
                 $result['store_ids'] = $storeIds;
+            }
+
+            if ($request->has('tag_slugs') && !empty($request->tag_slugs)) {
+                $tagInputs = is_array($request->tag_slugs) ? $request->tag_slugs : explode(',', $request->tag_slugs);
+                $tagInputs = array_values(array_filter(array_map('trim', $tagInputs)));
+                $tagInputsLower = array_map('strtolower', $tagInputs);
+
+                $tagIds = Tag::where('status', true)
+                    ->get(['id', 'name'])
+                    ->filter(function ($tag) use ($tagInputs, $tagInputsLower) {
+                        return in_array($tag->id, $tagInputs, true)
+                            || in_array(strtolower($tag->name), $tagInputsLower, true)
+                            || in_array(Str::slug($tag->name), $tagInputsLower, true);
+                    })
+                    ->pluck('id')
+                    ->values()
+                    ->toArray();
+
+                $result['tag_ids'] = $tagIds;
             }
 
             $response->status = 200;

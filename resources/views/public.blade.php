@@ -446,6 +446,67 @@ $isCheckout = ($page->correlative ?? '') === 'checkout' ||
         .ql-editor img {
             border-radius: 8px;
         }
+
+        .ql-editor p[style*="text-align: center"],
+        .ql-editor p[style*="text-align:center"],
+        .ql-editor div[style*="text-align: center"],
+        .ql-editor div[style*="text-align:center"],
+        .prose p[style*="text-align: center"],
+        .prose p[style*="text-align:center"],
+        .prose div[style*="text-align: center"],
+        .prose div[style*="text-align:center"] {
+            text-align: center !important;
+        }
+
+        .ql-editor p[style*="text-align: center"] img,
+        .ql-editor p[style*="text-align:center"] img,
+        .ql-editor div[style*="text-align: center"] img,
+        .ql-editor div[style*="text-align:center"] img,
+        .prose p[style*="text-align: center"] img,
+        .prose p[style*="text-align:center"] img,
+        .prose div[style*="text-align: center"] img,
+        .prose div[style*="text-align:center"] img,
+        .prose figure[style*="text-align: center"] img,
+        .prose figure[style*="text-align:center"] img,
+        .ql-editor img[style*="margin-left: auto"],
+        .ql-editor img[style*="margin-right: auto"],
+        .ql-editor img[style*="margin: auto"],
+        .ql-editor img[style*="margin:auto"],
+        .prose img[style*="margin-left: auto"],
+        .prose img[style*="margin-right: auto"],
+        .prose img[style*="margin: auto"],
+        .prose img[style*="margin:auto"] {
+            display: block !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+            float: none !important;
+        }
+
+        .ql-editor img[style*="float: left"],
+        .ql-editor img[style*="float:left"],
+        .ql-editor img[align="left"],
+        .prose img[style*="float: left"],
+        .prose img[style*="float:left"],
+        .prose img[align="left"] {
+            float: left !important;
+            margin-right: 1.5rem !important;
+            margin-bottom: 1rem !important;
+            margin-top: 0.5rem !important;
+            display: inline-block !important;
+        }
+
+        .ql-editor img[style*="float: right"],
+        .ql-editor img[style*="float:right"],
+        .ql-editor img[align="right"],
+        .prose img[style*="float: right"],
+        .prose img[style*="float:right"],
+        .prose img[align="right"] {
+            float: right !important;
+            margin-left: 1.5rem !important;
+            margin-bottom: 1rem !important;
+            margin-top: 0.5rem !important;
+            display: inline-block !important;
+        }
     </style>
     @endif
     <style>
@@ -526,6 +587,33 @@ $isCheckout = ($page->correlative ?? '') === 'checkout' ||
             transform: translateY(-50%);
         }
     </style>
+
+    <script>
+        (function () {
+            try {
+                var keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid'];
+                var params = new URLSearchParams(window.location.search);
+                var stored = {};
+                try {
+                    stored = JSON.parse(sessionStorage.getItem('ngs_attribution_params') || localStorage.getItem('ngs_attribution_params') || '{}') || {};
+                } catch (e) { stored = {}; }
+                var updated = false;
+                for (var i = 0; i < keys.length; i++) {
+                    var k = keys[i];
+                    var val = params.get(k);
+                    if (val !== null && val !== '') {
+                        stored[k] = val;
+                        updated = true;
+                    }
+                }
+                if (updated) {
+                    var serialized = JSON.stringify(stored);
+                    try { sessionStorage.setItem('ngs_attribution_params', serialized); } catch (e) {}
+                    try { localStorage.setItem('ngs_attribution_params', serialized); } catch (e) {}
+                }
+            } catch (e) {}
+        })();
+    </script>
 
 </head>
 

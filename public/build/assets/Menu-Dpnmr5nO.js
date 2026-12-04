@@ -1,0 +1,1 @@
+import"./vendor-react-KJ4QV0zo.js";import"./MenuItem-dpov2AT9.js";import{S as t}from"./SystemRest-Cmkya2en.js";import"./index-B0W_wSPZ.js";import"./___vite-browser-external_commonjs-proxy-BFTEnraO.js";import"./RightBar-DoOsOX_P.js";import"./BasicRest-BHl2vFKq.js";import"./CardProductKatya-CI1jvCs3.js";import"./BooleanLimit-q2Ad9fGY.js";new t;

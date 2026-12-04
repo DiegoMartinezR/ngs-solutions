@@ -26,6 +26,9 @@ const ServiceDetailCatalogFimesac = React.lazy(
 const ServicesSectionRhino = React.lazy(
     () => import("./Services/ServicesSectionRhino"),
 );
+const ServicesCards = React.lazy(
+    () => import("./Services/ServicesCards"),
+);
 
 const servicesRest = new ServicesRest();
 
@@ -153,6 +156,18 @@ const Service = ({ data, items, which, generals }) => {
                     <ServicesSectionRhino
                         data={data}
                         items={items}
+                        generals={generals}
+                    />
+                );
+            case "ServicesCards":
+            case "ServiceCards":
+            case "ServicesCardsEas":
+            case "ServicesSectionBackup":
+                return (
+                    <ServicesCards
+                        data={data}
+                        items={items}
+                        onClickTracking={handleClickTracking}
                         generals={generals}
                     />
                 );

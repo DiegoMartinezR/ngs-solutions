@@ -6,6 +6,7 @@ import Swal from "sweetalert2";
 import MessagesRest from "../../../Actions/MessagesRest";
 import Global from "../../../Utils/Global";
 import TextWithHighlight from "../../../Utils/TextWithHighlight";
+import { getLeadAttribution } from "../../../Utils/LeadTracking";
 
 // Animations
 const containerVariants = {
@@ -95,6 +96,7 @@ const ContactMiBalon = ({ data, generals = [] }) => {
     const emailRef = useRef();
     const descriptionRef = useRef();
 
+    const [phonePrefix, setPhonePrefix] = useState("+51");
     const [sending, setSending] = useState(false);
 
     const clearForm = () => {
@@ -123,11 +125,30 @@ const ContactMiBalon = ({ data, generals = [] }) => {
         if (sending) return;
         setSending(true);
 
+        const firstName = nameRef.current.value.trim();
+        const lastName = lastnameRef.current.value.trim();
+        const rawPhone = phoneRef.current.value.trim();
+        const attribution = getLeadAttribution();
+
         const request = {
-            name: nameRef.current.value + " " + lastnameRef.current.value,
-            phone: phoneRef.current.value,
-            email: emailRef.current.value,
-            description: descriptionRef.current.value,
+            name: `${firstName} ${lastName}`.trim(),
+            first_name: firstName,
+            last_name: lastName,
+            phone_prefix: phonePrefix,
+            phone: rawPhone,
+            email: emailRef.current.value.trim(),
+            description: descriptionRef.current.value.trim(),
+            pagina: attribution.pagina,
+            extra: {},
+            utm_source: attribution.utm_source,
+            utm_medium: attribution.utm_medium,
+            utm_campaign: attribution.utm_campaign,
+            utm_content: attribution.utm_content,
+            utm_term: attribution.utm_term,
+            fbclid: attribution.fbclid,
+            gclid: attribution.gclid,
+            fbc: attribution.fbc,
+            fbp: attribution.fbp,
         };
 
         try {
@@ -212,14 +233,14 @@ const ContactMiBalon = ({ data, generals = [] }) => {
     return (
         <motion.div
             id={data?.element_id || "contact-mibalon"}
-            className={`font-body text-neutral-dark min-h-screen bg-gray-50 ${data?.class_section || ""}`}
+            className={`font-body text-neutral-dark min-h-screen ${data?.class_section || ""}`}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: "-100px" }}
             variants={containerVariants}
         >
             <motion.main
-                className="flex flex-col items-center justify-center min-h-[80vh] py-16 md:py-24"
+                className="flex flex-col items-center justify-center min-h-[80vh] py-12 md:py-16"
                 variants={itemVariants}
             >
                 <motion.div
@@ -234,7 +255,7 @@ const ContactMiBalon = ({ data, generals = [] }) => {
                     >
                         <div className="mb-8 text-center md:text-left">
                             <h2
-                                className={`text-4xl md:text-5xl lg:text-6xl font-title text-primary uppercase whitespace-pre-line leading-tight ${data?.class_title || ""}`}
+                                className={`text-4xl md:text-5xl lg:text-6xl font-title text-primary normal whitespace-pre-line leading-tight ${data?.class_title || ""}`}
                             >
                                 <TextWithHighlight
                                     text={
@@ -282,13 +303,23 @@ const ContactMiBalon = ({ data, generals = [] }) => {
                                 className="flex flex-col  gap-5"
                                 variants={itemVariants}
                             >
-                                <input
-                                    ref={phoneRef}
-                                    type="text"
-                                    placeholder="Teléfono"
-                                    required
-                                    className="flex-1 rounded-full px-6 py-4 bg-gray-50 border border-gray-200 text-base focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-300"
-                                />
+                                <div className="flex items-center gap-3 w-full">
+                                    <select
+                                        value={phonePrefix}
+                                        onChange={(e) => setPhonePrefix(e.target.value)}
+                                        aria-label="Prefijo de país"
+                                        className="w-[155px] sm:w-[165px] shrink-0 rounded-full px-4 py-4 bg-gray-50 border border-gray-200 text-base text-neutral-dark font-medium focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-300 cursor-pointer"
+                                    >
+                                        <option value="+51">Perú (+51)</option>
+                                    </select>
+                                    <input
+                                        ref={phoneRef}
+                                        type="tel"
+                                        placeholder="Teléfono"
+                                        required
+                                        className="flex-1 min-w-0 rounded-full px-6 py-4 bg-gray-50 border border-gray-200 text-base focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-300"
+                                    />
+                                </div>
                                 <input
                                     ref={emailRef}
                                     type="email"
@@ -333,7 +364,7 @@ const ContactMiBalon = ({ data, generals = [] }) => {
                                             initial={{ opacity: 0 }}
                                             animate={{ opacity: 1 }}
                                             exit={{ opacity: 0 }}
-                                            className="flex items-center gap-2 uppercase"
+                                            className="flex items-center gap-2 font-title capitalize"
                                         >
                                             <Send size={20} />
                                             Enviar mensaje
@@ -363,10 +394,10 @@ const ContactMiBalon = ({ data, generals = [] }) => {
                                     <Mail size={28} />
                                 </span>
                                 <div>
-                                    <h3 className="font-title text-xl text-neutral-dark uppercase mb-2">
+                                    <h3 className="font-title text-xl lg:text-2xl text-neutral-dark capitalize mb-2">
                                         Correo
                                     </h3>
-                                    <div className="text-gray-600 font-body text-sm break-words">
+                                    <div className="text-gray-600 font-body text-base break-words">
                                         {(() => {
                                             const emailData =
                                                 generalsData.find(
@@ -417,10 +448,10 @@ const ContactMiBalon = ({ data, generals = [] }) => {
                                     <Phone size={28} />
                                 </span>
                                 <div>
-                                    <h3 className="font-title text-xl text-neutral-dark uppercase mb-2">
+                                    <h3 className="font-title text-xl lg:text-2xl text-neutral-dark capitalize mb-2">
                                         Teléfono
                                     </h3>
-                                    <div className="text-gray-600 font-body text-sm break-words">
+                                    <div className="text-gray-600 font-body text-base break-words">
                                          {(() => {
                                              const phoneData =
                                                  generalsData.find(

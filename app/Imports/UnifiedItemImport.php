@@ -48,7 +48,7 @@ class UnifiedItemImport implements ToModel, WithHeadingRow, SkipsOnError, SkipsO
     public function __construct(array $options = [])
     {
         $this->importMode = $options['mode'] ?? 'reset';
-        
+
         // Respetar explícitamente el parámetro 'truncate' si se pasa en $options (ej. al previsualizar)
         if (array_key_exists('truncate', $options)) {
             $this->truncateMode = filter_var($options['truncate'], FILTER_VALIDATE_BOOLEAN);
@@ -128,7 +128,8 @@ class UnifiedItemImport implements ToModel, WithHeadingRow, SkipsOnError, SkipsO
             'atributos' => ['atributos', 'attribute', 'atrib', 'Atributos', 'atributo'],
             'valores' => ['valores', 'values', 'valor', 'Valores', 'valores_atributos', 'valor del attribute', 'valor_del_attribute'],
             'imagen' => ['imagen', 'image', 'imagen_principal', 'Image', 'Imagen'],
-            'galeria' => ['galeria', 'gallery', 'imagenes_galeria', 'imágenes_galería', 'galería', 'gallery_images']
+            'galeria' => ['galeria', 'gallery', 'imagenes_galeria', 'imágenes_galería', 'galería', 'gallery_images'],
+            'pdf' => ['pdf', 'ficha_tecnica', 'ficha_técnica', 'fichas_tecnicas', 'fichas_técnicas', 'manual', 'manuales', 'documento', 'documentos', 'PDF', 'Ficha tecnica', 'Ficha técnica']
         ];
     }
 
@@ -361,7 +362,7 @@ class UnifiedItemImport implements ToModel, WithHeadingRow, SkipsOnError, SkipsO
                 'stock' => $stockUnlimited ? 0 : $this->getNumericValue($row, 'stock', 10),
                 'stock_unlimited' => $stockUnlimited,
                 'weight' => $this->getNumericValue($row, 'peso', 0),
-                'pdf' => $this->getPdfFile($sku),
+                'pdf' => $this->resolvePdfFiles($row, $sku),
                 // Nuevos campos booleanos
                 'is_new' => $this->getBooleanValue($row, 'es_nuevo', false),
                 'offering' => $this->getBooleanValue($row, 'en_oferta', false),
@@ -394,26 +395,28 @@ class UnifiedItemImport implements ToModel, WithHeadingRow, SkipsOnError, SkipsO
             // 7️⃣ Crear/Actualizar el producto según el modo
             if ($this->importMode === 'add_update') {
                 // Modo: Agregar/Actualizar - Buscar por SKU
-                $result = $this->createOrUpdateItem($itemData, $sku);
+                $result = $this->createOrUpdateItem($itemData, $sku, $row);
                 $item = $result['item'];
-                $shouldProcessImages = $result['shouldProcessNewImages'];
+                $shouldProcessSkuImages = $result['shouldProcessSkuImages'];
+                $shouldProcessExcelGallery = $result['shouldProcessExcelGallery'];
             } else {
                 // Modo: Reset - Crear siempre nuevo
                 $item = Item::create($itemData);
-                $shouldProcessImages = true;
+                $shouldProcessExcelGallery = $this->hasField($row, 'galeria');
+                $shouldProcessSkuImages = !$shouldProcessExcelGallery;
             }
 
             if ($item) {
                 // 8️⃣ Guardar especificaciones si existen
                 $this->saveSpecificationsIfExists($item, $row);
 
-                // 9️⃣ Guardar imágenes de galería (solo si hay nuevas imágenes o es un item nuevo)
-                if ($shouldProcessImages) {
+                // 9️⃣ Guardar imágenes de galería basadas en SKU (solo si no se definió galería explícita en Excel)
+                if ($shouldProcessSkuImages) {
                     $this->saveGalleryImages($item, $row, 'sku');
                 }
 
-                // 9.5️⃣ Guardar imágenes de galería desde URLs si existen
-                if ($shouldProcessImages) {
+                // 9.5️⃣ Guardar imágenes de galería desde Excel (nombres locales en storage/app/images/item/ o URLs)
+                if ($shouldProcessExcelGallery) {
                     $this->saveGalleryImagesFromExcel($item, $row);
                 }
 
@@ -433,7 +436,7 @@ class UnifiedItemImport implements ToModel, WithHeadingRow, SkipsOnError, SkipsO
         } catch (\Exception $e) {
             $rowSku = $this->getFieldValue($row, 'sku');
             $rowName = $this->getFieldValue($row, 'nombre_producto');
-            
+
             // Truncar para evitar textos gigantes en el mensaje si el mapeo está cruzado
             $displaySku = $rowSku ? (strlen($rowSku) > 35 ? substr($rowSku, 0, 35) . '...' : $rowSku) : null;
             $displayName = $rowName ? (strlen($rowName) > 35 ? substr($rowName, 0, 35) . '...' : $rowName) : null;
@@ -448,8 +451,8 @@ class UnifiedItemImport implements ToModel, WithHeadingRow, SkipsOnError, SkipsO
                     $userMessage = "Fila {$this->rowCount} (SKU: '{$displaySku}'): Falta el Nombre del producto, el cual es obligatorio.";
                 }
             } else {
-                $userMessage = "Fila {$this->rowCount}" . 
-                    ($displaySku ? " (SKU: '{$displaySku}')" : "") . 
+                $userMessage = "Fila {$this->rowCount}" .
+                    ($displaySku ? " (SKU: '{$displaySku}')" : "") .
                     ": No se pudo procesar debido a: " . $e->getMessage();
             }
 
@@ -615,26 +618,21 @@ class UnifiedItemImport implements ToModel, WithHeadingRow, SkipsOnError, SkipsO
                 continue;
             }
 
-            if ($type === 'principal') {
-                ItemSpecification::create([
-                    'item_id' => $item->id,
-                    'type' => $type,
-                    'title' => $spec,
-                    'description' => $spec,
-                ]);
+            $parts = explode(':', $spec, 2);
+            if (count($parts) == 2 && trim($parts[0]) !== '') {
+                $title = trim($parts[0]);
+                $description = trim($parts[1]);
             } else {
-                $parts = explode(':', $spec, 2);
-                if (count($parts) == 2) {
-                    $title = trim($parts[0]);
-                    $description = trim($parts[1]);
-                    ItemSpecification::create([
-                        'item_id' => $item->id,
-                        'type' => $type,
-                        'title' => $title,
-                        'description' => $description,
-                    ]);
-                }
+                $title = '';
+                $description = $spec;
             }
+
+            ItemSpecification::create([
+                'item_id' => $item->id,
+                'type' => $type,
+                'title' => $title,
+                'description' => $description,
+            ]);
         }
     }
 
@@ -815,13 +813,21 @@ class UnifiedItemImport implements ToModel, WithHeadingRow, SkipsOnError, SkipsO
             return;
         }
 
-        $item->update(['image' => $images[0]]);
+        // No sobrescribir la imagen principal si ya fue asignada (por columna imagen en Excel)
+        if (empty($item->image)) {
+            $item->update(['image' => $images[0]]);
+            $galleryImages = array_slice($images, 1);
+        } else {
+            $galleryImages = array_values(array_filter($images, fn($img) => $img !== $item->image));
+        }
 
-        if (count($images) > 1) {
-            foreach (array_slice($images, 1) as $image) {
+        if (!empty($galleryImages)) {
+            $lastOrder = $item->images()->max('order') ?? 0;
+            foreach ($galleryImages as $idx => $image) {
                 ItemImage::create([
                     'item_id' => $item->id,
                     'url' => $image,
+                    'order' => $lastOrder + $idx + 1,
                 ]);
             }
         }
@@ -888,7 +894,7 @@ class UnifiedItemImport implements ToModel, WithHeadingRow, SkipsOnError, SkipsO
             }
         }
 
-        // Buscar usando glob de manera ultra-rápida en el sistema de archivos
+        // Buscar usando glob de manera ultra-rápida en el sistema de archivos (solo extensiones de imagen)
         $dir = storage_path('app/images/item');
         if (is_dir($dir)) {
             $pattern = $dir . DIRECTORY_SEPARATOR . $sku . '*';
@@ -896,6 +902,10 @@ class UnifiedItemImport implements ToModel, WithHeadingRow, SkipsOnError, SkipsO
             if (is_array($matchingFiles)) {
                 foreach ($matchingFiles as $file) {
                     $basename = basename($file);
+                    $ext = strtolower(pathinfo($basename, PATHINFO_EXTENSION));
+                    if (!in_array($ext, $extensions)) {
+                        continue;
+                    }
                     if (!in_array($basename, $images)) {
                         $images[] = $basename;
                     }
@@ -990,9 +1000,9 @@ class UnifiedItemImport implements ToModel, WithHeadingRow, SkipsOnError, SkipsO
     /**
      * Crear o actualizar un item basado en el SKU
      * 
-     * @return array ['item' => Item, 'shouldProcessNewImages' => bool]
+     * @return array ['item' => Item, 'shouldProcessSkuImages' => bool, 'shouldProcessExcelGallery' => bool]
      */
-    private function createOrUpdateItem(array $itemData, string $sku): array
+    private function createOrUpdateItem(array $itemData, string $sku, array $row = []): array
     {
         // Buscar el item existente por SKU
         $existingItem = Item::where('sku', $sku)->first();
@@ -1004,29 +1014,47 @@ class UnifiedItemImport implements ToModel, WithHeadingRow, SkipsOnError, SkipsO
                 'item_id' => $existingItem->id
             ]);
 
-            // Verificar si hay nuevas imágenes disponibles para importar
-            $newImages = $this->getSkuBasedImages($sku);
-            $hasNewImages = !empty($newImages);
+            $hasExcelMainImage = $this->hasField($row, 'imagen') && !empty($itemData['image']);
+            $hasExcelGallery = $this->hasField($row, 'galeria');
+
+            // Verificar si hay nuevas imágenes locales por SKU
+            $skuImages = $this->getSkuBasedImages($sku);
+            $hasSkuImages = !empty($skuImages);
 
             // Solo eliminar especificaciones (siempre se reemplazan del Excel)
             ItemSpecification::where('item_id', $existingItem->id)->delete();
 
-            // Solo eliminar imágenes de galería si hay nuevas imágenes para reemplazar
-            if ($hasNewImages) {
-                ItemImage::where('item_id', $existingItem->id)->delete();
-                Log::info("Reemplazando imágenes del producto", [
-                    'sku' => $sku,
-                    'nuevas_imagenes' => count($newImages)
-                ]);
-            } else {
-                // Preservar la imagen principal existente si no hay nuevas imágenes
-                if ($existingItem->image) {
-                    $itemData['image'] = $existingItem->image;
-                }
-                Log::info("Preservando imágenes existentes del producto (no hay nuevas imágenes)", [
+            // Imagen principal: si vino explícita en el Excel usar la nueva; si no hay nuevas locales, preservar la existente
+            if (!$hasExcelMainImage && !$hasSkuImages && $existingItem->image) {
+                $itemData['image'] = $existingItem->image;
+                Log::info("Preservando imagen principal existente del producto", [
                     'sku' => $sku,
                     'imagen_preservada' => $existingItem->image
                 ]);
+            }
+
+            // Galería: reemplazar si vino columna galeria en Excel o si hay imágenes por SKU
+            $shouldProcessExcelGallery = false;
+            $shouldProcessSkuImages = false;
+
+            if ($hasExcelGallery) {
+                ItemImage::where('item_id', $existingItem->id)->delete();
+                $shouldProcessExcelGallery = true;
+                Log::info("Reemplazando galería del producto desde columna galeria del Excel", [
+                    'sku' => $sku
+                ]);
+            } elseif ($hasSkuImages) {
+                ItemImage::where('item_id', $existingItem->id)->delete();
+                $shouldProcessSkuImages = true;
+                Log::info("Reemplazando galería del producto con imágenes por SKU", [
+                    'sku' => $sku,
+                    'nuevas_imagenes' => count($skuImages)
+                ]);
+            }
+
+            // PDF: preservar los PDFs existentes si no vino columna pdf ni se encontró {SKU}.pdf nuevo
+            if (!$this->hasField($row, 'pdf') && empty($itemData['pdf']) && !empty($existingItem->pdf)) {
+                $itemData['pdf'] = $existingItem->pdf;
             }
 
             // Desasociar tags antiguos
@@ -1037,7 +1065,8 @@ class UnifiedItemImport implements ToModel, WithHeadingRow, SkipsOnError, SkipsO
 
             return [
                 'item' => $existingItem,
-                'shouldProcessNewImages' => $hasNewImages
+                'shouldProcessSkuImages' => $shouldProcessSkuImages,
+                'shouldProcessExcelGallery' => $shouldProcessExcelGallery,
             ];
         } else {
             // Crear nuevo item
@@ -1046,10 +1075,12 @@ class UnifiedItemImport implements ToModel, WithHeadingRow, SkipsOnError, SkipsO
             ]);
 
             $newItem = Item::create($itemData);
+            $shouldProcessExcelGallery = $this->hasField($row, 'galeria');
 
             return [
                 'item' => $newItem,
-                'shouldProcessNewImages' => true
+                'shouldProcessSkuImages' => !$shouldProcessExcelGallery,
+                'shouldProcessExcelGallery' => $shouldProcessExcelGallery,
             ];
         }
     }
@@ -1122,17 +1153,150 @@ class UnifiedItemImport implements ToModel, WithHeadingRow, SkipsOnError, SkipsO
     }
 
     /**
-     * Obtener archivo PDF del producto basado en el SKU
+     * Resolver archivo(s) PDF del producto desde la columna pdf/ficha_tecnica del Excel
+     * (nombres locales en storage/app/images/item/ o URLs separados por comas)
+     * o buscando {SKU}.pdf como fallback.
+     * Retorna array de objetos [{url, name, order}] compatible con el cast array de Item::$casts['pdf'].
      */
-    private function getPdfFile(string $sku): ?string
+    private function resolvePdfFiles(array $row, string $sku): ?array
     {
-        $path = "images/item/{$sku}.pdf";
+        $pdfs = [];
+        $addedUrls = [];
+        $order = 1;
 
-        if (Storage::exists($path)) {
-            return "{$sku}.pdf";
+        if ($this->hasField($row, 'pdf')) {
+            $pdfStr = $this->getFieldValue($row, 'pdf');
+            if (!empty($pdfStr)) {
+                $entries = preg_split('/[\n,]+/', $pdfStr);
+                foreach ($entries as $entry) {
+                    $entry = trim($entry);
+                    if (empty($entry)) {
+                        continue;
+                    }
+
+                    if (str_starts_with($entry, 'http://') || str_starts_with($entry, 'https://')) {
+                        $downloaded = $this->downloadAndSavePdfFromUrl($entry);
+                        if ($downloaded && !in_array($downloaded['url'], $addedUrls)) {
+                            $pdfs[] = [
+                                'url' => $downloaded['url'],
+                                'name' => $downloaded['name'],
+                                'order' => $order++,
+                            ];
+                            $addedUrls[] = $downloaded['url'];
+                        }
+                    } else {
+                        $localFile = $this->resolveLocalPdfFile($entry);
+                        if ($localFile && !in_array($localFile, $addedUrls)) {
+                            $pdfs[] = [
+                                'url' => $localFile,
+                                'name' => $localFile,
+                                'order' => $order++,
+                            ];
+                            $addedUrls[] = $localFile;
+                        }
+                    }
+                }
+            }
+        } elseif (Storage::exists("images/item/{$sku}.pdf")) {
+            $pdfs[] = [
+                'url' => "{$sku}.pdf",
+                'name' => "{$sku}.pdf",
+                'order' => 1,
+            ];
         }
 
+        return !empty($pdfs) ? $pdfs : null;
+    }
+
+    /**
+     * Buscar un archivo PDF local en storage/app/images/item/ por nombre (con o sin extensión .pdf)
+     */
+    private function resolveLocalPdfFile(string $filename): ?string
+    {
+        $cleanName = basename(str_replace('\\', '/', trim($filename)));
+        if (empty($cleanName)) {
+            return null;
+        }
+
+        if (Storage::exists("images/item/{$cleanName}") && strtolower(pathinfo($cleanName, PATHINFO_EXTENSION)) === 'pdf') {
+            return $cleanName;
+        }
+
+        if (empty(pathinfo($cleanName, PATHINFO_EXTENSION))) {
+            $withExt = "{$cleanName}.pdf";
+            if (Storage::exists("images/item/{$withExt}")) {
+                return $withExt;
+            }
+        }
+
+        Log::warning("Archivo PDF local no encontrado en storage/app/images/item/", [
+            'archivo_buscado' => $filename,
+            'nombre_limpio' => $cleanName,
+        ]);
+
         return null;
+    }
+
+    /**
+     * Descargar un archivo PDF desde una URL remota y guardarlo en storage/app/images/item/
+     */
+    private function downloadAndSavePdfFromUrl(string $url): ?array
+    {
+        try {
+            $url = trim($url);
+            if (empty($url) || !filter_var($url, FILTER_VALIDATE_URL)) {
+                return null;
+            }
+
+            $originalName = basename(parse_url($url, PHP_URL_PATH) ?: '');
+            if (empty($originalName) || strtolower(pathinfo($originalName, PATHINFO_EXTENSION)) !== 'pdf') {
+                $originalName = 'Ficha_Tecnica.pdf';
+            }
+
+            if (isset(self::$downloadCache[$url])) {
+                return [
+                    'url' => self::$downloadCache[$url],
+                    'name' => $originalName,
+                ];
+            }
+
+            $tempFile = tempnam(sys_get_temp_dir(), 'import_pdf_');
+            if (!$tempFile) {
+                return null;
+            }
+
+            $ch = curl_init($url);
+            $fp = fopen($tempFile, 'wb');
+            curl_setopt($ch, CURLOPT_FILE, $fp);
+            curl_setopt($ch, CURLOPT_HEADER, 0);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+            curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+            curl_exec($ch);
+            curl_close($ch);
+            fclose($fp);
+
+            if (!file_exists($tempFile) || !filesize($tempFile)) {
+                @unlink($tempFile);
+                return null;
+            }
+
+            $uuid = Crypto::randomUUID();
+            $filename = "{$uuid}.pdf";
+            Storage::put("images/item/{$filename}", file_get_contents($tempFile));
+            @unlink($tempFile);
+
+            self::$downloadCache[$url] = $filename;
+
+            return [
+                'url' => $filename,
+                'name' => $originalName,
+            ];
+        } catch (\Exception $e) {
+            Log::error("Error al descargar PDF desde URL {$url}: " . $e->getMessage());
+            return null;
+        }
     }
 
     /**
@@ -1462,27 +1626,76 @@ class UnifiedItemImport implements ToModel, WithHeadingRow, SkipsOnError, SkipsO
     }
 
     /**
-     * Resuelve la imagen principal descargándola si es una URL,
-     * o buscando localmente en caso contrario.
+     * Busca una imagen local en storage/app/images/item/ por nombre de archivo
+     * (acepta con o sin extensión, ej: "foto.jpg" o "foto").
+     */
+    private function resolveLocalImageFile(string $filename): ?string
+    {
+        $cleanName = basename(str_replace('\\', '/', trim($filename)));
+        if (empty($cleanName)) {
+            return null;
+        }
+
+        $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'svg'];
+        $ext = strtolower(pathinfo($cleanName, PATHINFO_EXTENSION));
+
+        // 1. Coincidencia exacta con extensión de imagen válida
+        if (!empty($ext) && in_array($ext, $allowedExtensions) && Storage::exists("images/item/{$cleanName}")) {
+            return $cleanName;
+        }
+
+        // 2. Si no se especificó extensión (o no coincidió exacto), probar extensiones comunes
+        $baseName = !empty($ext) ? pathinfo($cleanName, PATHINFO_FILENAME) : $cleanName;
+        foreach (['jpg', 'jpeg', 'png', 'webp', 'gif'] as $tryExt) {
+            $candidate = "{$baseName}.{$tryExt}";
+            if (Storage::exists("images/item/{$candidate}")) {
+                return $candidate;
+            }
+        }
+
+        Log::warning("Imagen local no encontrada en storage/app/images/item/", [
+            'archivo_buscado' => $filename,
+            'nombre_limpio' => $cleanName,
+        ]);
+
+        return null;
+    }
+
+    /**
+     * Resuelve la imagen principal:
+     * 1) Descargándola si es una URL (http/https),
+     * 2) Buscando el nombre de archivo local en storage/app/images/item/,
+     * 3) Buscando automáticamente por SKU como fallback.
      */
     private function resolveMainImage(array $row, ?string $sku = null): ?string
     {
-        $mainImageUrl = $this->getFieldValue($row, 'imagen');
-        if ($mainImageUrl && (str_starts_with($mainImageUrl, 'http://') || str_starts_with($mainImageUrl, 'https://'))) {
-            // Si el producto ya tiene imagen local y existe el archivo, no volver a descargarla en add_update
-            if ($sku && $this->importMode === 'add_update') {
-                $existingItem = Item::where('sku', $sku)->first();
-                if ($existingItem && $existingItem->image && Storage::exists("images/item/{$existingItem->image}")) {
-                    return $existingItem->image;
+        $mainImageValue = $this->getFieldValue($row, 'imagen');
+        if ($mainImageValue) {
+            if (str_starts_with($mainImageValue, 'http://') || str_starts_with($mainImageValue, 'https://')) {
+                // Si el producto ya tiene imagen local y existe el archivo, no volver a descargarla en add_update
+                if ($sku && $this->importMode === 'add_update') {
+                    $existingItem = Item::where('sku', $sku)->first();
+                    if ($existingItem && $existingItem->image && Storage::exists("images/item/{$existingItem->image}")) {
+                        return $existingItem->image;
+                    }
                 }
+                return $this->downloadAndSaveImageFromUrl($mainImageValue);
             }
-            return $this->downloadAndSaveImageFromUrl($mainImageUrl);
+
+            // Buscar por nombre de archivo local en storage/app/images/item/
+            $localFile = $this->resolveLocalImageFile($mainImageValue);
+            if ($localFile) {
+                return $localFile;
+            }
         }
+
         return $this->getMainImage($row, 'sku');
     }
 
     /**
-     * Descarga y guarda imágenes para la galería desde las URLs definidas en el Excel.
+     * Guarda imágenes para la galería desde la columna galeria del Excel.
+     * Soporta nombres de archivos locales en storage/app/images/item/ y/o URLs (http/https),
+     * separados por comas o saltos de línea.
      */
     private function saveGalleryImagesFromExcel(Item $item, array $row): void
     {
@@ -1495,31 +1708,32 @@ class UnifiedItemImport implements ToModel, WithHeadingRow, SkipsOnError, SkipsO
             return;
         }
 
-        // Si estamos en add_update y ya existen imágenes de galería, no volver a descargarlas
-        if ($this->importMode === 'add_update' && $item->images()->exists()) {
-            return;
-        }
-
-        // Separar múltiples URLs por comas o saltos de línea
-        $urls = preg_split('/[\n,]+/', $galleryStr);
+        // Separar múltiples nombres de archivo o URLs por comas o saltos de línea
+        $entries = preg_split('/[\n,]+/', $galleryStr);
         $lastOrder = $item->images()->max('order') ?? 0;
         $orderIndex = 1;
+        $addedUrls = [];
 
-        foreach ($urls as $url) {
-            $url = trim($url);
-            if (empty($url)) {
+        foreach ($entries as $entry) {
+            $entry = trim($entry);
+            if (empty($entry)) {
                 continue;
             }
 
-            if (str_starts_with($url, 'http://') || str_starts_with($url, 'https://')) {
-                $filename = $this->downloadAndSaveImageFromUrl($url);
-                if ($filename) {
-                    $item->images()->create([
-                        'url' => $filename,
-                        'order' => $lastOrder + $orderIndex
-                    ]);
-                    $orderIndex++;
-                }
+            $filename = null;
+            if (str_starts_with($entry, 'http://') || str_starts_with($entry, 'https://')) {
+                $filename = $this->downloadAndSaveImageFromUrl($entry);
+            } else {
+                $filename = $this->resolveLocalImageFile($entry);
+            }
+
+            if ($filename && !in_array($filename, $addedUrls)) {
+                $item->images()->create([
+                    'url' => $filename,
+                    'order' => $lastOrder + $orderIndex
+                ]);
+                $addedUrls[] = $filename;
+                $orderIndex++;
             }
         }
     }
@@ -1602,7 +1816,7 @@ class UnifiedItemImport implements ToModel, WithHeadingRow, SkipsOnError, SkipsO
                         @imagedestroy($sourceImage);
                         @unlink($webpTempPath);
                         @unlink($tempFile);
-                        
+
                         self::$downloadCache[$url] = "{$uuid}.webp";
                         return "{$uuid}.webp";
                     }
@@ -1619,11 +1833,10 @@ class UnifiedItemImport implements ToModel, WithHeadingRow, SkipsOnError, SkipsO
             $path = "images/item/{$uuid}.{$ext}";
             Storage::put($path, file_get_contents($tempFile));
             @unlink($tempFile);
-            
+
             $filename = "{$uuid}.{$ext}";
             self::$downloadCache[$url] = $filename;
             return $filename;
-
         } catch (\Exception $e) {
             Log::error("Error al descargar imagen desde URL {$url}: " . $e->getMessage());
             return null;

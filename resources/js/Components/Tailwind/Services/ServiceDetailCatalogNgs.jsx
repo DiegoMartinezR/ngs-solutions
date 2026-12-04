@@ -344,7 +344,7 @@ const ServiceDetailCatalogNgs = ({
     const pdfFiles = Array.isArray(selectedService?.pdf) ? selectedService.pdf : [];
 
     return (
-        <div id={data?.element_id || "servicio-catalogo-ngs"} className={`bg-sections-color min-h-screen text-neutral-dark py-12 md:py-16 ${data?.class || ""}`}>
+        <div id={data?.element_id || "servicio-catalogo-ngs"} className={` min-h-screen text-neutral-dark py-12 md:py-16 ${data?.class || ""}`}>
             <div className="2xl:max-w-7xl mx-auto px-primary 2xl:px-0 space-y-10">
 
                 {/* ── Main Section Header (data.title & data.description) ── */}
@@ -359,7 +359,7 @@ const ServiceDetailCatalogNgs = ({
                         )}
 
                         {/* Title */}
-                        <h2 className="text-4xl md:text-5xl xl:text-6xl text-center uppercase font-title font-bold text-neutral-dark ">
+                        <h2 className="text-4xl md:text-5xl xl:text-6xl text-center capitalize font-title font-bold text-neutral-dark ">
                             <TextWithHighlight
                                 text={data?.title || "Nuestras *Soluciones* Especializadas"}
                                 color="bg-secondary"

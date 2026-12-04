@@ -24,12 +24,12 @@ const FaqMiBalon = ({ data, faqs }) => {
     return (
         <section
             id={data?.element_id || null}
-            className={`bg-gray-50 py-16 px-4 md:px-8 ${data?.class_section || ""}`}
+            className={`py-16 px-4 md:px-8 ${data?.class_section || ""}`}
         >
             <div className="mx-auto max-w-5xl">
                 <div className="text-center mb-12">
                     <h2
-                        className={`text-4xl md:text-5xl lg:text-6xl font-title text-primary uppercase whitespace-pre-line leading-tight ${data?.class_title || ""}`}
+                        className={`text-4xl md:text-5xl lg:text-6xl font-title text-primary capitalize whitespace-pre-line leading-tight ${data?.class_title || ""}`}
                     >
                         <TextWithHighlight
                             text={data?.title || "Preguntas *frecuentes*"}

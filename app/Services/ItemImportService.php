@@ -60,13 +60,19 @@ class ItemImportService
             ]);
 
             // Guardar especificaciones principales
-            $principalSpecs = explode(',', $row['especificaciones_principales']);
+            $principalSpecs = explode(',', $row['especificaciones_principales'] ?? '');
             foreach ($principalSpecs as $spec) {
+                $spec = trim($spec);
+                if (empty($spec)) continue;
+                $parts = explode(':', $spec, 2);
+                $title = (count($parts) == 2 && trim($parts[0]) !== '') ? trim($parts[0]) : null;
+                $description = (count($parts) == 2) ? trim($parts[1]) : $spec;
+
                 ItemSpecification::create([
                     'item_id' => $item->id,
                     'type' => 'principal',
-                    'title' => null,
-                    'description' => trim($spec),
+                    'title' => $title,
+                    'description' => $description,
                 ]);
             }
 

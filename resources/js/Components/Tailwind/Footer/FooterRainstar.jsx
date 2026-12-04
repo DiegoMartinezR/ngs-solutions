@@ -114,10 +114,10 @@ const FooterRainstar = ({ pages = [], generals = [], data, socials = [] }) => {
     return (
         <footer
             id={data?.element_id || null}
-            className={`bg-accent text-white  pb-8 overflow-hidden ${data?.class || "pt-24"}`}
+            className={`bg-accent text-white pt-16 pb-8 overflow-hidden ${data?.class || "pt-24"}`}
         >
             <div className="w-full mx-auto px-primary 2xl:px-0 2xl:max-w-7xl">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 mb-24">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 mb-12">
                     {/* Brand Section */}
                     <div className="lg:col-span-4 space-y-8">
                         <div className="mb-8">
@@ -131,13 +131,13 @@ const FooterRainstar = ({ pages = [], generals = [], data, socials = [] }) => {
                                 }}
                             />
                         </div>
-                        <p className="text-white text-base ">
+                        <p className="text-white text-sm">
                             {footerDescription ||
                                 ""}
                         </p>
 
                         <div className="pt-4">
-                            <h4 className="text-xs font-bold uppercase  text-white mb-6">
+                            <h4 className="font-title text-xs font-bold uppercase text-white mb-6">
                                 Síguenos
                             </h4>
                             <div className="flex gap-4">
@@ -168,10 +168,10 @@ const FooterRainstar = ({ pages = [], generals = [], data, socials = [] }) => {
 
                     {/* Navigation Section */}
                     <div className="lg:col-span-2">
-                        <h4 className="text-sm font-bold uppercase  text-white mb-8">
+                        <h4 className="font-title text-sm font-bold uppercase text-white mb-6">
                             Explorar
                         </h4>
-                        <ul className="space-y-4">
+                        <ul className="space-y-2">
                             {pages
                                 .filter((p) => p.menuable)
                                 .map((page, idx) => (
@@ -212,10 +212,10 @@ const FooterRainstar = ({ pages = [], generals = [], data, socials = [] }) => {
 
                     {/* Legal Section */}
                     <div className="lg:col-span-2">
-                        <h4 className="text-sm font-bold uppercase  text-white mb-8">
+                        <h4 className="font-title text-sm font-bold uppercase text-white mb-6">
                             Legal
                         </h4>
-                        <ul className="space-y-6">
+                        <ul className="space-y-2">
                             {(data?.show_privacy_policy !== false && data?.show_privacy_policy !== 0 && data?.show_privacy_policy !== "0" && data?.show_privacy_policy !== "false") && (
                                 <li>
                                     <a
@@ -285,11 +285,11 @@ const FooterRainstar = ({ pages = [], generals = [], data, socials = [] }) => {
                             )}
 
                             {(data?.show_complaints_book !== false && data?.show_complaints_book !== 0 && data?.show_complaints_book !== "0" && data?.show_complaints_book !== "false") && (
-                                <li className="pt-2">
-                                    <div className="space-y-4">
+                                <li className="">
+                                    <div className="space-y-2">
                                         <a
                                             href="/libro-reclamaciones"
-                                            className="text-white hover:text-white transition-colors flex items-center justify-between group text-xs font-bold  uppercase"
+                                            className="text-white hover:text-white transition-colors flex items-center justify-between group text-sm w-full text-left"
                                         >
                                             <span>Libro de Reclamaciones</span>
                                             <ArrowUpRight
@@ -318,9 +318,9 @@ const FooterRainstar = ({ pages = [], generals = [], data, socials = [] }) => {
                     </div>
 
                     {/* Newsletter + Contact Section */}
-                    <div className="lg:col-span-4 space-y-12">
+                    <div className="lg:col-span-4 space-y-6">
                         <div>
-                            <h4 className="text-sm font-bold uppercase  text-white mb-8">
+                            <h4 className="font-title text-sm font-bold uppercase text-white mb-6">
                                 Suscríbete
                             </h4>
                             <p className="text-white mb-6 text-sm ">
@@ -347,7 +347,7 @@ const FooterRainstar = ({ pages = [], generals = [], data, socials = [] }) => {
                                     placeholder="TU CORREO"
                                     required
                                     autoComplete="off"
-                                    className="footer-email-input w-full bg-transparent border-b border-white py-3 pr-10 text-xs focus:border-white focus:outline-none transition-colors placeholder:text-white  font-bold"
+                                    className="footer-email-input w-full bg-transparent border-b border-white py-3 pr-10 text-sm focus:border-white focus:outline-none transition-colors placeholder:text-white font-bold"
                                     disabled={saving}
                                 />
                                 <button
@@ -368,7 +368,7 @@ const FooterRainstar = ({ pages = [], generals = [], data, socials = [] }) => {
                         </div>
 
                         <div>
-                            <h4 className="text-sm font-bold uppercase  text-white mb-8">
+                            <h4 className="font-title text-sm font-bold uppercase text-white mb-4">
                                 Contacto
                             </h4>
                             <div className="space-y-6 text-sm tracking-wide">
@@ -378,7 +378,7 @@ const FooterRainstar = ({ pages = [], generals = [], data, socials = [] }) => {
                                             size={18}
                                             className="text-white shrink-0 group-hover:text-white transition-colors"
                                         />
-                                        <p className="text-white  group-hover:text-gray-200 transition-colors  text-xs font-medium tracking-wider">
+                                        <p className="text-white group-hover:text-gray-200 transition-colors text-sm font-medium tracking-wider">
                                             {address}
                                         </p>
                                     </div>
@@ -398,7 +398,7 @@ const FooterRainstar = ({ pages = [], generals = [], data, socials = [] }) => {
                                                             size={18}
                                                             className="text-white shrink-0 group-hover:text-white transition-colors"
                                                         />
-                                                        <span className="text-white group-hover:text-gray-200 transition-colors font-bold text-xs ">
+                                                        <span className="text-white group-hover:text-gray-200 transition-colors font-bold text-sm">
                                                             {phone.trim()}
                                                         </span>
                                                     </a>
@@ -418,7 +418,7 @@ const FooterRainstar = ({ pages = [], generals = [], data, socials = [] }) => {
                                                             size={18}
                                                             className="text-white shrink-0 group-hover:text-white transition-colors"
                                                         />
-                                                        <span className="text-white group-hover:text-gray-200 transition-colors font-bold text-xs tracking-wider truncate">
+                                                        <span className="text-white group-hover:text-gray-200 transition-colors font-bold text-sm tracking-wider truncate">
                                                             {email.trim()}
                                                         </span>
                                                     </a>
@@ -426,16 +426,16 @@ const FooterRainstar = ({ pages = [], generals = [], data, socials = [] }) => {
                                     </div>
                                 </div>
                                 {openingHours && (
-                                    <div className="flex items-start gap-4 group pt-2 border-t border-white mt-6 overflow-hidden">
+                                    <div className="flex items-start gap-4 group pt-6 border-t border-white mt-6 overflow-hidden">
                                         <Clock
                                             size={18}
                                             className="text-white mt-1 shrink-0 group-hover:text-white transition-colors"
                                         />
                                         <div className="space-y-1">
-                                            <p className="text-xs font-bold uppercase  text-white group-hover:text-white transition-colors">
+                                            <p className="font-title text-xs font-bold uppercase text-white group-hover:text-white transition-colors">
                                                 Horarios de atención
                                             </p>
-                                            <p className="text-white  group-hover:text-gray-200 transition-colors whitespace-pre-line text-xs lowercase first-letter:uppercase font-medium">
+                                            <p className="text-white group-hover:text-gray-200 transition-colors whitespace-pre-line text-sm lowercase first-letter:uppercase font-medium">
                                                 {openingHours}
                                             </p>
                                         </div>
@@ -448,7 +448,7 @@ const FooterRainstar = ({ pages = [], generals = [], data, socials = [] }) => {
 
                 {/* Bottom Section */}
                 <div className="pt-8 border-t border-white flex flex-col md:flex-row justify-center items-center gap-8">
-                    <div className="flex flex-col md:flex-row items-center justify-center gap-2 text-xs font-medium  text-white">
+                    <div className="flex flex-col md:flex-row items-center justify-center gap-2 text-sm font-medium text-white">
                         <span>{copyright}</span>
                         <span className="hidden md:block opacity-30">|</span>
                         <span className="flex items-center gap-1">

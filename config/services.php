@@ -52,4 +52,9 @@ return [
         'redirect' => env('APP_URL') . '/auth/google/callback',
     ],
 
+    'ngs_lead_webhook' => [
+        'url' => env('NGS_LEAD_WEBHOOK_URL', 'https://bgnoanogwymnlwxgcwcf.supabase.co/functions/v1/formulario-lead'),
+        'token' => env('NGS_LEAD_WEBHOOK_TOKEN'),
+    ],
+
 ];

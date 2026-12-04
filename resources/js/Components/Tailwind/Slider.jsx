@@ -35,6 +35,7 @@ const SliderPremium = React.lazy(() => import("./Sliders/SliderPremium"));
 const SliderLaPetacaContact = React.lazy(() => import("./Sliders/SliderLaPetacaContact"));
 const SliderFimesac = React.lazy(() => import("./Sliders/SliderFimesac"));
 const SliderNgs = React.lazy(() => import("./Sliders/SliderNgs"));
+const SliderHeroNgs = React.lazy(() => import("./Sliders/SliderHeroNgs"));
 const HeroRhino = React.lazy(() => import("./Sliders/HeroRhino"));
 const SliderLarBis = React.lazy(() => import("./Sliders/SliderLarBis"));
 
@@ -147,6 +148,17 @@ const Slider = ({ which, data, sliders, generals = [] }) => {
             case "SliderNgs":
                 return (
                     <SliderNgs
+                        items={sliders}
+                        data={data}
+                        generals={generals}
+                    />
+                );
+            case "SliderHeroNgs":
+            case "SliderNgsHero":
+            case "SliderHeroVerticalNgs":
+            case "SliderNgsVertical":
+                return (
+                    <SliderHeroNgs
                         items={sliders}
                         data={data}
                         generals={generals}

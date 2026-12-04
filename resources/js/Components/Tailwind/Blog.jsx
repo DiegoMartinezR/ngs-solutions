@@ -47,6 +47,7 @@ const Blog = ({
         if (componentData?.limit) return parseInt(componentData.limit);
         switch (componentName) {
             case "BlogMicjc":
+                return 3;
             case "BlogTwenty":
             case "BlogRhino":
                 return 4;
@@ -127,7 +128,7 @@ const Blog = ({
                 }
 
                 // Exclude only the latest posts that are actually displayed in the top section
-                const topCount = (which === "BlogTwenty" || which === "BlogMicjc" || which === "BlogLarBis" || which === "BlogRhino" || which === "BlogSimple") ? 4 : 3;
+                const topCount = (which === "BlogTwenty" || which === "BlogLarBis" || which === "BlogRhino" || which === "BlogSimple") ? 4 : 3;
                 const postsToExclude = (latestPosts || []).slice(0, topCount);
                 if (postsToExclude && postsToExclude.length > 0) {
                     postsToExclude.forEach(post => {

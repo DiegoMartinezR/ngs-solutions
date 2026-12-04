@@ -36,6 +36,9 @@ const CategoryBannerMicjc = React.lazy(() => import("./Categories/CategoryBanner
 const CategoryTwenty = React.lazy(() => import("./Categories/CategoryTwenty"));
 const CategoryFimesac = React.lazy(() => import("./Categories/CategoryFimesac"));
 const CategoryNgs = React.lazy(() => import("./Categories/CategoryNgs"));
+const CategoryGridNGS = React.lazy(
+    () => import("./Categories/CategoryGridNGS"),
+);
 const CategoryLarBis = React.lazy(() => import("./Categories/CategoryLarBis"));
 
 const Category = ({ which, data, items }) => {
@@ -45,6 +48,9 @@ const Category = ({ which, data, items }) => {
                 return <CategoryTwenty data={data} items={items} />;
             case "CategoryNgs":
                 return <CategoryNgs data={data} items={items} />;
+            case "CategoryGridNGS":
+            case "CategoryGridNgs":
+                return <CategoryGridNGS data={data} items={items} />;
             case "CategoryMosaic":
                 return <CategoryMosaic data={data} items={items} />;
             case "CategorySimple":

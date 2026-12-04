@@ -112,7 +112,7 @@ const AboutMiBalon = ({ data, filteredData, items }) => {
             >
                 <motion.h2
                     variants={fadeInUp}
-                    className={`text-3xl md:text-4xl lg:text-7xl font-title text-center text-primary uppercase max-w-5xl mx-auto ${data?.class_title || ""
+                    className={`text-4xl md:text-5xl xl:text-6xl font-title text-center text-primary capitalize max-w-5xl mx-auto ${data?.class_title || ""
                         }`}
                 >
                     <TextWithHighlight
@@ -138,7 +138,7 @@ const AboutMiBalon = ({ data, filteredData, items }) => {
                         if (isLongText) {
                             return (
                                 <div
-                                    className={`columns-1 lg:columns-2 gap-6 md:gap-8 lg:gap-12 bg-white p-8 md:p-10 shadow-sm 
+                                    className={`columns-1 lg:columns-2 gap-6 md:gap-8 lg:gap-12 bg-white p-5 lg:pt-16 shadow-sm 
                                     prose prose-base md:prose-lg max-w-none 
                                     prose-headings:font-title prose-headings:font-bold prose-headings:text-neutral-dark 
                                     prose-p:text-neutral-light prose-p:font-paragraph prose-p:leading-relaxed 
@@ -200,7 +200,7 @@ const AboutMiBalon = ({ data, filteredData, items }) => {
                     >
                         <motion.h2
                             variants={fadeInUp}
-                            className={`text-3xl sm:text-3xl md:text-4xl lg:text-7xl font-title text-primary max-w-4xl mx-auto text-center uppercase ${data?.class_title || ""
+                            className={`text-4xl md:text-5xl xl:text-6xl font-title text-primary max-w-4xl mx-auto text-center normal ${data?.class_title || ""
                                 }`}
                         >
                             <TextWithHighlight
@@ -403,7 +403,7 @@ const AboutMiBalon = ({ data, filteredData, items }) => {
                                     className={`absolute top-0 right-0 w-32 h-32 bg-primary/5 -z-10 transition-transform duration-500 group-hover:scale-110 ${isSharp ? "rounded-none" : "rounded-bl-[100px]"
                                         }`}
                                 ></div>
-                                <motion.h3 className={`text-3xl lg:text-4xl text-primary font-title mb-4 md:mb-6 uppercase ${data?.class_title || ""}`}>
+                                <motion.h3 className={`text-3xl lg:text-4xl text-primary font-title mb-4 md:mb-6 capitalize ${data?.class_title || ""}`}>
                                     <TextWithHighlight
                                         text={mision?.title}
                                         className="font-title"
@@ -437,7 +437,7 @@ const AboutMiBalon = ({ data, filteredData, items }) => {
                                     className={`absolute top-0 right-0 w-32 h-32 bg-primary/5 -z-10 transition-transform duration-500 group-hover:scale-110 ${isSharp ? "rounded-none" : "rounded-bl-[100px]"
                                         }`}
                                 ></div>
-                                <motion.h3 className={`text-3xl lg:text-4xl text-primary font-title mb-4 md:mb-6 uppercase ${data?.class_title || ""}`}>
+                                <motion.h3 className={`text-3xl lg:text-4xl text-primary font-title mb-4 md:mb-6 capitalize ${data?.class_title || ""}`}>
                                     <TextWithHighlight
                                         text={vision?.title}
                                         className="font-title"

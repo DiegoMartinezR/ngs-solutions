@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { MoveRight } from "lucide-react";
 
 /**
- * CardProductNgs — Componente individual de tarjeta de producto para NGS Solutions.
+ * CardProductNgs — Componente individual de tarjeta de producto NGS Solutions.
+ * Implementa el diseño de corte biselado diagonal (EAS hardware chamfered cut)
+ * con doble capa de profundidad, badge de categoría y tipografía corporativa.
  */
 const CardProductNgs = ({ product = {}, data = {} }) => {
     const [hovered, setHovered] = useState(false);
@@ -11,90 +12,93 @@ const CardProductNgs = ({ product = {}, data = {} }) => {
 
     const slug = product.slug || product.id;
     const imageUrl = product.image
-        ? product.image.startsWith("http")
+        ? product.image.startsWith("http://") || product.image.startsWith("https://") || product.image.startsWith("/")
             ? product.image
             : `/storage/images/item/${product.image}`
         : "/api/cover/thumbnail/null";
 
     const categoryName =
-        product.category?.name || product.category_name || "NGS";
+        product.category?.name ||
+        product.category_name ||
+        (typeof product.category === "string" ? product.category : null) ||
+        "Accesorios y complementos";
 
-    const description =
-        product.description ||
-        product.short_description ||
+    // Clean html tags if present in description
+    const rawDesc =
         product.summary ||
-        null;
+        product.short_description ||
+        product.description ||
+        "Equipo especializado de alta seguridad y protección contra pérdidas para retail.";
+    const cleanDesc =
+        typeof rawDesc === "string" ? rawDesc.replace(/<[^>]*>?/gm, "").trim() : rawDesc;
 
-    const goToDetail = (e) => {
-        if (e) {
-            e.preventDefault();
-            e.stopPropagation();
-        }
-        if (slug) {
-            window.location.href = `/product/${slug}`;
-        }
-    };
+    const link = slug ? `/product/${slug}` : "#";
 
     return (
-        <div
-            onClick={goToDetail}
+        <a
+            href={link}
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => setHovered(false)}
-            className="group cursor-pointer shadow-md hover:shadow-xl w-full h-full flex flex-col select-none rounded-3xl bg-white overflow-hidden border border-slate-200/80 transition-all duration-300 ease-out"
+            className="w-full max-w-[340px] sm:max-w-none mx-auto block relative group h-full cursor-pointer select-none text-left"
         >
-            {/* ── Image block ── */}
+            {/* Card container: diagonal chamfers on top-left and bottom-right */}
             <div
-                className="relative w-full overflow-hidden flex items-center justify-center bg-slate-50/70"
-                style={{ aspectRatio: "1 / 1" }}
+                className="relative p-[1.5px] bg-[#dce8f0] group-hover:bg-[#b8d4e6] rounded-tr-[24px] rounded-bl-[24px] z-10 shadow-[0_4px_20px_rgba(25,53,77,0.04)] transition-all duration-300"
+                style={{
+                    clipPath:
+                        "polygon(22px 0%, 100% 0%, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0% 100%, 0% 22px)",
+                }}
             >
-                <img
-                    src={imageUrl}
-                    alt={product.name || "Producto"}
-                    className="absolute inset-0 w-full h-full object-contain transition-transform duration-500 ease-out"
+                {/* 3. Main White Card Inner */}
+                <div
+                    className="bg-white rounded-tr-[23px] rounded-bl-[23px] p-6 sm:p-7 flex flex-col justify-between h-[515px] sm:h-[540px]"
                     style={{
-                        transform: hovered ? "scale(1.06)" : "scale(1)",
+                        clipPath:
+                            "polygon(21px 0%, 100% 0%, 100% calc(100% - 23px), calc(100% - 23px) 100%, 0% 100%, 0% 21px)",
                     }}
-                    onError={(e) => {
-                        e.target.onerror = null;
-                        e.target.src = "/api/cover/thumbnail/null";
-                    }}
-                />
-
-                {/* Category badge with glassmorphism */}
-                <span className="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/90 backdrop-blur-md text-primary border border-primary/20 shadow-sm">
-                    <span>{categoryName}</span>
-                </span>
-            </div>
-
-            {/* ── Info ── */}
-            <div className="flex flex-col flex-1 p-5 gap-2">
-                {/* Name */}
-                <h3 className="text-xl font-title font-bold text-neutral-dark  line-clamp-2 min-h-[calc(1.75rem*2)] group-hover:text-primary transition-colors duration-300">
-                    {product.name}
-                </h3>
-
-                {/* Description */}
-                {description && (
-                    <div
-                        className="text-base text-neutral-light  line-clamp-2  [&>p]:m-0 [&>p]:inline [&>span]:m-0"
-                        dangerouslySetInnerHTML={{ __html: description }}
-                    />
-                )}
-
-
-                {/* CTA */}
-                <button
-                    onClick={goToDetail}
-                    className=" w-full py-4 mt-4 rounded-full bg-secondary hover:bg-primary text-white text-xs font-bold uppercase  transition-all duration-300 flex items-center justify-center gap-2 shadow-md hover:shadow-lg hover:shadow-accent/25 active:scale-95 overflow-hidden relative"
                 >
-                    <span className="relative z-10">Ver detalles</span>
-                    <MoveRight
-                        className="relative z-10 w-4 h-4 transition-transform duration-300"
-                        style={{ transform: hovered ? "translateX(4px)" : "none" }}
-                    />
-                </button>
+                    {/* Top Category Badge */}
+                    <div className="self-start">
+                        <span className="inline-block px-4 py-1.5 rounded-full border border-[#cde0ea] bg-white text-[#19354d] text-xs font-medium tracking-wide">
+                            {categoryName}
+                        </span>
+                    </div>
+
+                    {/* Product Image Area */}
+                    <div className="flex-1 flex items-center justify-center p-2 my-2 min-h-[210px] sm:min-h-[235px] overflow-hidden">
+                        <img
+                            src={imageUrl}
+                            alt={product.name || "Equipo NGS"}
+                            className="max-h-[205px] sm:max-h-[225px] w-auto max-w-full object-contain transition-transform duration-500 ease-out group-hover:scale-105 drop-shadow-sm"
+                            onError={(e) => {
+                                e.target.onerror = null;
+                                e.target.src = "/api/cover/thumbnail/null";
+                            }}
+                        />
+                    </div>
+
+                    {/* Content: Title, Summary & Button */}
+                    <div className="mt-auto pt-2">
+                        <h3
+                            className="font-title !capitalize text-[#2e515b] text-xl sm:text-[22px] font-bold leading-tight mb-2 !tracking-normal line-clamp-2 group-hover:text-[#60a9be] transition-colors duration-300"
+                            title={product.name}
+                        >
+                            {product.name}
+                        </h3>
+                        <p className="text-[#5e7182] text-sm lg:text-base leading-relaxed line-clamp-2 h-[50px] font-normal">
+                            {cleanDesc}
+                        </p>
+
+                        {/* Botón Ver Detalle */}
+                        <div className="mt-4 pt-1">
+                            <span className="w-full inline-flex items-center justify-center font-title gap-2 py-3 px-5 uppercase rounded-full bg-[#60a9be] group-hover:bg-[#4d97ac] text-white font-light text-xs sm:text-sm tracking-wider transition-all duration-300 shadow-sm group-hover:shadow-md active:scale-95">
+                                Ver Detalles
+                            </span>
+                        </div>
+                    </div>
+                </div>
             </div>
-        </div>
+        </a>
     );
 };
 

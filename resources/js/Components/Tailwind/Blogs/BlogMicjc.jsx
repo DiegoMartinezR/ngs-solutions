@@ -1,13 +1,12 @@
-import React, { useState, useEffect, useRef } from "react";
-import { ArrowUpRight, ChevronDown, Check, ChevronLeft, ChevronRight } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
-import TextWithHighlight from "../../../Utils/TextWithHighlight";
+import React from "react";
+import { ArrowRight, Calendar, Clock, ChevronLeft, ChevronRight } from "lucide-react";
+import { motion } from "framer-motion";
 import { Loading } from "../Components/Resources/Loading";
 import { NoResults } from "../Components/Resources/NoResult";
 import SelectForm from "../Filters/Components/SelectForm";
 
 const BlogMicjc = ({
-    data,
+    data = {},
     postsLatest = [],
     filterProps = {},
 }) => {
@@ -23,7 +22,7 @@ const BlogMicjc = ({
         filteredPosts = [],
         listLoading = false,
         totalPosts = 0,
-        gridPostsPerPage = 6
+        gridPostsPerPage = 6,
     } = filterProps;
 
     const sortOptions = [
@@ -33,28 +32,32 @@ const BlogMicjc = ({
         { value: "title-desc", label: "Título Z-A" },
     ];
 
-    // Helper para formatear fecha como en la referencia ("10 Ago" o "10 Agos")
-    const formatShortDate = (dateString, includePluralS = false) => {
-        if (!dateString) return includePluralS ? "10 Agos" : "10 Ago";
-        try {
-            const date = new Date(
-                dateString.includes("T") ? dateString : `${dateString}T00:00:00`
+    // Helper para formatear títulos con saltos de línea con '/' y *highlight* en celeste #60a9be
+    const renderTitle = (text) => {
+        if (!text) return null;
+        const lines = String(text).split("/");
+        return lines.map((line, lineIndex) => {
+            const parts = line.trim().split(/(\*[^*]+\*)/g);
+            return (
+                <React.Fragment key={lineIndex}>
+                    {lineIndex > 0 && <br />}
+                    {parts.map((part, partIndex) => {
+                        if (part.startsWith("*") && part.endsWith("*")) {
+                            return (
+                                <span key={partIndex} className="font-bold text-[#60a9be] font-title">
+                                    {part.slice(1, -1)}
+                                </span>
+                            );
+                        }
+                        return <React.Fragment key={partIndex}>{part}</React.Fragment>;
+                    })}
+                </React.Fragment>
             );
-            if (isNaN(date.getTime())) return dateString;
-            const day = date.getDate();
-            const monthNames = [
-                "Ene", "Feb", "Mar", "Abr", "May", "Jun",
-                "Jul", includePluralS ? "Agos" : "Ago", "Set", "Oct", "Nov", "Dic"
-            ];
-            const month = monthNames[date.getMonth()] || "Ago";
-            return `${day} ${month}`;
-        } catch (e) {
-            return dateString;
-        }
+        });
     };
 
-    // Helper para formatear fecha completa (para el grid inferior)
-    const formatFullDate = (dateString) => {
+    // Formateo de fechas (mismo formato que BlogSectionMicjc)
+    const formatDate = (dateString) => {
         if (!dateString) return "";
         try {
             const date = new Date(
@@ -72,8 +75,8 @@ const BlogMicjc = ({
         }
     };
 
-    // Helper para extraer texto limpio de HTML
-    const extractText = (html, maxLength = 120) => {
+    // Extracción de texto plano limpio de etiquetas HTML
+    const extractText = (html, maxLength = 130) => {
         if (!html) return "";
         const text = String(html).replace(/<[^>]+>/g, "").trim();
         return text.length > maxLength
@@ -81,249 +84,233 @@ const BlogMicjc = ({
             : text;
     };
 
-    // Helper para calcular tiempo estimado de lectura
-    const calculateReadTime = (content, fallback = "6 min") => {
-        if (!content) return fallback;
-        if (typeof content === "string" && content.includes("min")) {
-            const match = content.match(/\d+\s*min/);
-            if (match) return match[0];
-        }
+    // Tiempo estimado de lectura
+    const calculateReadTime = (content) => {
+        if (!content) return "3 min";
         const wordsPerMinute = 200;
         const text = String(content).replace(/<[^>]+>/g, "").trim();
         const wordCount = text.split(/\s+/).filter(Boolean).length;
-        if (wordCount === 0) return fallback;
+        if (wordCount === 0) return "3 min";
         const readTime = Math.max(1, Math.ceil(wordCount / wordsPerMinute));
         return `${readTime} min`;
     };
 
-    // Helper para resolver la URL de imagen de los posts
-    const getPostImageUrl = (post, fallback = "/assets/img/backgrounds/sliders/larbis_hero_bedroom.jpg") => {
-        if (!post?.image) return fallback;
-        if (post.image.startsWith("http") || post.image.startsWith("/") || post.image.startsWith("data:")) {
+    // Resolver URL de imagen del post
+    const getPostImageUrl = (post) => {
+        if (!post?.image) return "/assets/img/noimage/no_img.jpg";
+        if (
+            post.image.startsWith("http") ||
+            post.image.startsWith("/") ||
+            post.image.startsWith("data:")
+        ) {
             return post.image;
         }
         return `/storage/images/post/${post.image}`;
     };
 
-    // Posts de respaldo para asegurar siempre alta fidelidad idéntica al diseño si faltan posts en la DB
-    const fallbackPosts = [
-        {
-            id: "featured-1",
-            slug: "como-elegir-el-calefactor-ideal-para-tu-ambiente",
-            title: "Cómo elegir el calefactor ideal para tu ambiente",
-            image: "/assets/img/backgrounds/sliders/larbis_hero_bedroom.jpg",
-            category: { name: "Categoría" },
-            created_at: "2026-08-10T12:00:00",
-            description: "10 min",
-        },
-        {
-            id: "latest-1",
-            slug: "beneficios-de-la-calefaccion-infrarroja-para-tu-hogar",
-            title: "Beneficios de la calefacción infrarroja para tu hogar",
-            image: "/assets/img/backgrounds/resources/image1.png",
-            created_at: "2026-08-10T12:00:00",
-            description: "6 min",
-        },
-        {
-            id: "latest-2",
-            slug: "como-elegir-el-purificador-de-aire-segun-el-tamano-del-ambiente",
-            title: "Cómo elegir el purificador de aire según el tamaño del ambiente",
-            image: "/assets/img/backgrounds/resources/image2.png",
-            created_at: "2026-08-10T12:00:00",
-            description: "6 min",
-        },
-        {
-            id: "latest-3",
-            slug: "guia-rapida-humedad-ideal-para-tu-casa",
-            title: "Guía rápida: humedad ideal para tu casa",
-            image: "/assets/img/backgrounds/resources/image3.png",
-            created_at: "2026-08-10T12:00:00",
-            description: "6 min",
-        },
-        {
-            id: "latest-4",
-            slug: "smart-home-primeros-pasos-para-automatizar-tu-ambiente",
-            title: "Smart Home: primeros pasos para automatizar tu ambiente",
-            image: "/assets/img/backgrounds/resources/image4.png",
-            created_at: "2026-08-10T12:00:00",
-            description: "6 min",
-        },
-    ];
-
-    // Procesar posts destacados y secundarios
-    const safePostsLatest = Array.isArray(postsLatest) && postsLatest.length > 0 ? postsLatest : [];
-    
-    // Post destacado principal (izquierda)
-    const featuredPost = safePostsLatest.length > 0 ? safePostsLatest[0] : fallbackPosts[0];
-
-    // Lista de últimos posts (derecha: exactamente 4 posts)
-    let rightPosts = [];
-    if (safePostsLatest.length > 1) {
-        rightPosts = safePostsLatest.slice(1, 5);
-    }
-    if (rightPosts.length < 4) {
-        // Completar con los posts de demostración si la base de datos tiene menos de 5 posts
-        const needed = 4 - rightPosts.length;
-        const complements = fallbackPosts.slice(1, 1 + needed);
-        rightPosts = [...rightPosts, ...complements];
-    }
+    // Tomamos los 3 posts más recientes: 1 principal a la izquierda y 2 secundarios a la derecha (idéntico a BlogSectionMicjc)
+    const latestThree = Array.isArray(postsLatest) ? postsLatest.slice(0, 3) : [];
+    const featuredPost = latestThree[0] || null;
+    const secondaryPosts = latestThree.slice(1, 3);
 
     const gridPosts = filteredPosts;
 
     // Paginación
     const totalPages = Math.ceil(totalPosts / gridPostsPerPage);
-    const startIndex = (currentPage - 1) * gridPostsPerPage + 1;
-    const endIndex = Math.min(currentPage * gridPostsPerPage, totalPosts);
 
-    // Variantes de animación
+    // Variantes de animación (idénticas a BlogSectionMicjc)
     const containerVariants = {
         hidden: { opacity: 0 },
         visible: {
             opacity: 1,
-            transition: { staggerChildren: 0.08, delayChildren: 0.1 },
+            transition: {
+                staggerChildren: 0.12,
+                delayChildren: 0.1,
+            },
         },
     };
 
     const itemVariants = {
-        hidden: { y: 16, opacity: 0 },
+        hidden: { y: 20, opacity: 0 },
         visible: {
             y: 0,
             opacity: 1,
-            transition: { duration: 0.45, ease: "easeOut" },
+            transition: {
+                duration: 0.5,
+                ease: "easeOut",
+            },
         },
     };
 
     return (
         <section
             id={data?.element_id || null}
-            className={`pt-28 sm:pt-36 md:pt-40 lg:pt-44 pb-14 sm:pb-16 md:pb-20 bg-[#fafafa] min-h-screen text-gray-900 ${data?.class_section || ""}`}
-            style={{ fontFamily: "'Epilogue', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }}
+            className={`py-12 md:py-16 px-[5%] relative w-full overflow-hidden bg-white min-h-screen ${data?.class_section || data?.class || ""}`}
         >
-            <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 max-w-[1400px]">
-                {/* HERO SECTION: Featured + Últimos posts (Replicación exacta con Featured más ancho y columna lateral compacta) */}
-                <motion.div
-                    initial="hidden"
-                    animate="visible"
-                    variants={containerVariants}
-                    className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-20 items-stretch"
-                >
-                    {/* LEFT COLUMN: Featured Big Post (con mayor ancho: 8 columnas de 12) */}
+            <div className="w-full mx-auto max-w-[1400px]">
+                {/* ── Cabecera opcional de la página Blog ── */}
+                {(data?.title || data?.subtitle || data?.description) && (
+                    <div className="max-w-3xl mb-6">
+                        {data?.subtitle && (
+                            <span className="inline-flex items-center gap-2 px-1 py-1 text-[#2e515b] font-semibold font-title text-lg uppercase tracking-wider rounded-full mb-3">
+                                {data.subtitle}
+                            </span>
+                        )}
+                        {data?.title && (
+                            <h1 className={`font-title text-4xl md:text-5xl lg:text-6xl font-bold text-[#2e515b] tracking-tight leading-tight capitalize ${data?.class_title || ""}`}>
+                                {renderTitle(data.title)}
+                            </h1>
+                        )}
+                        {data?.description && (
+                            <p className={`text-[#2e515b] text-base sm:text-lg font-light leading-relaxed mt-2.5 ${data?.class_description || ""}`}>
+                                {data.description}
+                            </p>
+                        )}
+                    </div>
+                )}
+
+                {/* ── HERO EDITORIAL (Mismo diseño y estilo de cards que BlogSectionMicjc) ── */}
+                {featuredPost && (
                     <motion.div
-                        variants={itemVariants}
-                        className="lg:col-span-8 xl:col-span-8 flex flex-col h-full"
+                        initial="hidden"
+                        animate="visible"
+                        variants={containerVariants}
+                        className="grid grid-cols-1 lg:grid-cols-5 gap-6 lg:gap-8 items-stretch"
                     >
-                        <article className="h-full flex flex-col">
-                            <a
-                                href={`/post/${featuredPost.slug || ""}`}
-                                className="group relative flex-1 min-h-[440px] sm:min-h-[480px] md:min-h-[520px] lg:min-h-[550px] rounded-2xl sm:rounded-[24px] overflow-hidden bg-neutral-100 flex flex-col justify-end shadow-xs hover:shadow-md transition-all duration-500 cursor-pointer"
-                            >
-                                {/* Imagen de fondo a pantalla completa dentro de la tarjeta */}
-                                <img
-                                    src={getPostImageUrl(featuredPost)}
-                                    alt={featuredPost.title || featuredPost.name || "Post Destacado"}
-                                    className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-700 ease-out z-0"
-                                    onError={(e) => {
-                                        e.target.onerror = null;
-                                        e.target.src = "/assets/img/backgrounds/sliders/larbis_hero_bedroom.jpg";
-                                    }}
-                                />
-
-                                {/* Capa con grado de transparencia uniforme (sin desvanecido) que permite ver la imagen de fondo */}
-                                <div className="relative z-10 w-full py-6 sm:py-8 px-6 sm:px-8 md:px-10 bg-white/70 ">
-                                    {/* Pill Badge de Categoría con punto negro */}
-                                    <div className="mb-2.5 sm:mb-3">
-                                        <span className="inline-flex items-center gap-2 px-3 py-1 sm:px-3.5 sm:py-2.5 rounded-full bg-white text-gray-900 text-xs sm:text-[13px] font-semibold shadow-xs border border-gray-100/90 tracking-wide select-none">
-                                            <span className="w-2.5 h-2.5 rounded-full bg-black shrink-0 inline-block" />
-                                            <span>
-                                                {featuredPost?.category?.name || "Categoría"}
-                                            </span>
-                                        </span>
-                                    </div>
-
-                                    {/* Título en negrita destacado */}
-                                    <h2 className="text-2xl sm:text-3xl md:text-[32px] font-bold text-gray-900 leading-[1.22] tracking-tight group-hover:text-primary transition-colors duration-200">
-                                        {featuredPost.title || featuredPost.name || "Cómo elegir el calefactor ideal para tu ambiente"}
-                                    </h2>
-
-                                    {/* Metadatos: Fecha • Tiempo de lectura */}
-                                    <div className="mt-2.5 sm:mt-3 text-xs sm:text-sm text-gray-600 font-normal flex items-center gap-2">
-                                        <span>
-                                            {formatShortDate(featuredPost?.created_at || featuredPost?.post_date, true)}
-                                        </span>
-                                        <span className="text-gray-800">•</span>
-                                        <span>
-                                            {calculateReadTime(featuredPost?.description || featuredPost?.content, "10 min")} de lectura
-                                        </span>
-                                    </div>
-                                </div>
-                            </a>
-                        </article>
-                    </motion.div>
-
-                    {/* RIGHT COLUMN: Últimos posts (columna más delgada: 4 de 12, con menor espaciado) */}
-                    <motion.div
-                        variants={itemVariants}
-                        className="lg:col-span-4 xl:col-span-4 flex flex-col h-full justify-between"
-                    >
-                        {/* Cabecera de la sección lateral */}
-                        <h3 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight mb-3 sm:mb-4">
-                            {data?.latest_title || "Últimos posts"}
-                        </h3>
-
-                        {/* Contenedor flexible con los 4 posts con espaciado más compacto */}
-                        <div className="flex-1 flex flex-col gap-5 lg:gap-8">
-                            {rightPosts.map((post, index) => (
-                                <motion.div
-                                    key={post.id || `latest-${index}`}
-                                    variants={itemVariants}
-                                    className="w-full"
+                        {/* LEFT COLUMN: Post principal destacado (relación 3/5) */}
+                        <motion.div
+                            variants={itemVariants}
+                            className={`w-full ${secondaryPosts.length > 0 ? "lg:col-span-3" : "lg:col-span-5"} h-auto min-h-[580px] sm:min-h-[640px] lg:h-[740px]`}
+                        >
+                            <article className="h-full">
+                                <a
+                                    href={`/post/${featuredPost.slug || ""}`}
+                                    className={`group flex flex-col justify-between overflow-hidden transition-all duration-300 h-full p-4 sm:p-5 rounded-[22px] sm:rounded-[26px] bg-white border border-gray-100 shadow-[0_4px_24px_rgba(0,0,0,0.04)] hover:shadow-[0_12px_36px_rgba(0,0,0,0.08)] hover:-translate-y-1 w-full ${data?.class_card || ""}`}
                                 >
-                                    <article className="group">
-                                        <a
-                                            href={`/post/${post.slug || ""}`}
-                                            className="flex items-center gap-3 sm:gap-3.5 transition-transform duration-200 cursor-pointer"
-                                        >
-                                            {/* Imagen miniatura cuadrada optimizada */}
-                                            <div className="w-[72px] h-[72px] sm:w-[115px] sm:h-[115px] rounded-xl overflow-hidden shrink-0 bg-neutral-100 shadow-xs relative">
-                                                <img
-                                                    src={getPostImageUrl(post, `/assets/img/backgrounds/resources/image${(index % 4) + 1}.png`)}
-                                                    alt={post.title || post.name || "Último post"}
-                                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                                                    onError={(e) => {
-                                                        e.target.onerror = null;
-                                                        e.target.src = "/assets/img/noimage/no_img.jpg";
-                                                    }}
-                                                />
-                                            </div>
+                                    {/* Imagen con padding y esquinas redondeadas */}
+                                    <div className="relative w-full h-[300px] sm:h-[360px] lg:h-[410px] overflow-hidden rounded-[16px] sm:rounded-[20px] bg-neutral-100 shrink-0">
+                                        <img
+                                            src={getPostImageUrl(featuredPost)}
+                                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                                            alt={featuredPost?.title || featuredPost?.name || "Post destacado"}
+                                            onError={(e) => {
+                                                e.target.onerror = null;
+                                                e.target.src = "/assets/img/noimage/no_img.jpg";
+                                            }}
+                                        />
+                                    </div>
 
-                                            {/* Detalles: Título + Fecha y Tiempo */}
-                                            <div className="flex-1 min-w-0 flex flex-col justify-center">
-                                                <h4 className="text-base sm:text-xl font-semibold text-gray-900 leading-snug group-hover:text-primary transition-colors duration-200 line-clamp-3">
-                                                    {post.title || post.name}
-                                                </h4>
-                                                <p className="text-[11px] sm:text-xs text-gray-500 font-normal mt-1 flex items-center gap-1.5">
-                                                    <span>{formatShortDate(post?.created_at || post?.post_date)}</span>
-                                                    <span className="text-gray-400">·</span>
-                                                    <span>{calculateReadTime(post?.description || post?.content, "6 min")}</span>
-                                                </p>
+                                    {/* Contenido inferior */}
+                                    <div className="pt-4 sm:pt-5 flex flex-col justify-between flex-grow">
+                                        <div>
+                                            {/* Categoría */}
+                                            <span className="block text-base font-bold font-title tracking-normal text-[#2e515b] mb-1.5">
+                                                {featuredPost?.category?.name || "Noticias"}
+                                            </span>
+
+                                            {/* Título */}
+                                            <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold font-title text-[#2e515b] group-hover:text-[#60a9be] transition-colors duration-300 leading-snug line-clamp-2 mb-2">
+                                                {featuredPost.title || featuredPost.name}
+                                            </h2>
+
+                                            {/* Resumen */}
+                                            <p className="text-base sm:text-lg text-[#2e515b] font-light leading-relaxed line-clamp-3 mb-4">
+                                                {extractText(featuredPost.extract || featuredPost.summary || featuredPost.description || "", 170)}
+                                            </p>
+                                        </div>
+
+                                        {/* Footer: Fecha + tiempo y botón circular con flecha */}
+                                        <div className="flex items-center justify-between pt-3 mt-auto text-sm sm:text-base text-gray-400 font-medium">
+                                            <div className="flex items-center gap-4 sm:gap-6">
+                                                <span className="flex items-center gap-1.5">
+                                                    <Calendar className="w-3.5 h-3.5 text-[#60a9be]" />
+                                                    {formatDate(featuredPost?.created_at || featuredPost?.post_date)}
+                                                </span>
+                                                <span className="flex items-center gap-1.5">
+                                                    <Clock className="w-3.5 h-3.5 text-[#60a9be]" />
+                                                    {calculateReadTime(featuredPost?.description || featuredPost?.content)}
+                                                </span>
                                             </div>
-                                        </a>
-                                    </article>
-                                </motion.div>
-                            ))}
-                        </div>
+                                            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#60a9be] group-hover:bg-[#2e515b] text-white flex items-center justify-center transition-colors duration-300 shadow-sm shrink-0">
+                                                <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 group-hover:translate-x-0.5" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </a>
+                            </article>
+                        </motion.div>
+
+                        {/* RIGHT COLUMN: 2 cards apiladas con altura total fija en desktop (relación 2/5) */}
+                        {secondaryPosts.length > 0 && (
+                            <div className="flex flex-col gap-6 w-full lg:col-span-2 h-auto lg:h-[740px] justify-between">
+                                {secondaryPosts.map((post, index) => (
+                                    <motion.div
+                                        key={post.id || `secondary-${index}`}
+                                        variants={itemVariants}
+                                        className="w-full h-auto min-h-[320px] sm:min-h-[345px] lg:h-[calc(50%-12px)]"
+                                    >
+                                        <article className="h-full">
+                                            <a
+                                                href={`/post/${post.slug || ""}`}
+                                                className={`group flex flex-col justify-between overflow-hidden transition-all duration-300 h-full p-4 sm:p-5 rounded-[22px] sm:rounded-[24px] bg-white border border-gray-100 shadow-[0_4px_24px_rgba(0,0,0,0.04)] hover:shadow-[0_12px_36px_rgba(0,0,0,0.08)] hover:-translate-y-1 w-full ${data?.class_card || ""}`}
+                                            >
+                                                {/* Imagen */}
+                                                <div className="relative w-full h-40 sm:h-44 lg:h-[185px] overflow-hidden rounded-[14px] sm:rounded-[18px] bg-neutral-100 shrink-0">
+                                                    <img
+                                                        src={getPostImageUrl(post)}
+                                                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                                                        alt={post?.title || post?.name || "Artículo"}
+                                                        onError={(e) => {
+                                                            e.target.onerror = null;
+                                                            e.target.src = "/assets/img/noimage/no_img.jpg";
+                                                        }}
+                                                    />
+                                                </div>
+
+                                                {/* Contenido inferior: texto + botón circular con flecha */}
+                                                <div className="pt-3.5 sm:pt-4 flex items-center justify-between gap-3.5 flex-grow">
+                                                    <div className="flex flex-col justify-between h-full flex-grow min-w-0">
+                                                        <div>
+                                                            <span className="block text-base font-bold font-title tracking-normal text-[#2e515b] mb-1.5">
+                                                                {post?.category?.name || "Noticias"}
+                                                            </span>
+
+                                                            <h3 className="text-base sm:text-lg lg:text-[19px] font-bold font-title text-[#2e515b] group-hover:text-[#60a9be] transition-colors duration-300 leading-snug line-clamp-2 mb-2">
+                                                                {post.title || post.name}
+                                                            </h3>
+                                                        </div>
+
+                                                        <div className="flex items-center gap-3 sm:gap-4 text-sm sm:text-base text-gray-400 font-medium mt-auto pt-2">
+                                                            <span className="flex items-center gap-1.5 shrink-0">
+                                                                <Calendar className="w-3.5 h-3.5 text-[#60a9be]" />
+                                                                {formatDate(post?.created_at || post?.post_date)}
+                                                            </span>
+                                                            <span className="flex items-center gap-1.5 shrink-0">
+                                                                <Clock className="w-3.5 h-3.5 text-[#60a9be]" />
+                                                                {calculateReadTime(post?.description || post?.content)}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#60a9be] group-hover:bg-[#2e515b] text-white flex items-center justify-center transition-colors duration-300 shadow-sm shrink-0 self-end">
+                                                        <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 group-hover:translate-x-0.5" />
+                                                    </div>
+                                                </div>
+                                            </a>
+                                        </article>
+                                    </motion.div>
+                                ))}
+                            </div>
+                        )}
                     </motion.div>
-                </motion.div>
+                )}
 
-                {/* FILTROS Y GRILLA DE PUBLICACIONES RESTANTES (SI APLICA PARA LA VISTA BLOG) */}
-                <div className="mt-16 sm:mt-20 pt-10 sm:pt-12 border-t border-gray-200/70">
-                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+                {/* ── FILTROS Y GRILLA DE PUBLICACIONES RESTANTES ── */}
+                <div className="mt-16 sm:mt-20 pt-10 sm:pt-12 border-t border-gray-100">
+                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 sm:mb-10">
                         <div>
-                            <h3 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
-                                <TextWithHighlight
-                                    text={data?.title_all || "Artículos Recientes"}
-                                    color="bg-primary/20"
-                                />
+                            <h3 className="font-title text-3xl sm:text-4xl font-bold text-[#2e515b] tracking-tight leading-tight">
+                                {renderTitle(data?.title_all || "Artículos *Recientes*")}
                             </h3>
                         </div>
 
@@ -334,7 +321,7 @@ const BlogMicjc = ({
                                 <SelectForm
                                     options={[
                                         { value: "all", label: "Todas las categorías" },
-                                        ...categories.map((c) => ({ value: c.id, label: c.name }))
+                                        ...categories.map((c) => ({ value: c.id, label: c.name })),
                                     ]}
                                     value={activeCategory}
                                     placeholder="Categoría"
@@ -342,8 +329,8 @@ const BlogMicjc = ({
                                         setActiveCategory(val);
                                         setCurrentPage(1);
                                     }}
-                                    className="bg-white border border-gray-200 hover:border-gray-400 rounded-xl font-medium text-sm text-gray-800 shadow-xs transition-colors"
-                                    classNameDropdown="rounded-xl shadow-lg border border-gray-100 bg-white"
+                                    className="bg-white border border-gray-200 hover:border-[#60a9be] rounded-full font-medium text-sm text-[#2e515b] shadow-xs transition-colors"
+                                    classNameDropdown="rounded-2xl shadow-lg border border-gray-100 bg-white"
                                 />
                             </div>
 
@@ -357,8 +344,8 @@ const BlogMicjc = ({
                                         setSortOption(val);
                                         setCurrentPage(1);
                                     }}
-                                    className="bg-white border border-gray-200 hover:border-gray-400 rounded-xl font-medium text-sm text-gray-800 shadow-xs transition-colors"
-                                    classNameDropdown="rounded-xl shadow-lg border border-gray-100 bg-white"
+                                    className="bg-white border border-gray-200 hover:border-[#60a9be] rounded-full font-medium text-sm text-[#2e515b] shadow-xs transition-colors"
+                                    classNameDropdown="rounded-2xl shadow-lg border border-gray-100 bg-white"
                                 />
                             </div>
                         </div>
@@ -374,25 +361,30 @@ const BlogMicjc = ({
                             <NoResults message="No se encontraron publicaciones que coincidan con los filtros seleccionados." />
                         </div>
                     ) : (
-                        /* Grilla de Artículos */
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 pt-4">
+                        /* Grilla de Artículos (mismo estilo de card que BlogSectionMicjc) */
+                        <motion.div
+                            initial="hidden"
+                            animate="visible"
+                            variants={containerVariants}
+                            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 pt-2"
+                        >
                             {gridPosts.map((post, index) => (
                                 <motion.div
                                     key={post.id || `grid-${index}`}
                                     variants={itemVariants}
                                     className="h-full"
                                 >
-                                    <article className="h-full flex flex-col">
+                                    <article className="h-full">
                                         <a
                                             href={`/post/${post.slug || ""}`}
-                                            className="group flex flex-col h-full bg-[#F8F3E8] rounded-2xl overflow-hidden border border-gray-100 shadow-xs hover:shadow-md transition-all duration-300"
+                                            className={`group flex flex-col justify-between overflow-hidden transition-all duration-300 h-full p-4 sm:p-5 rounded-[22px] sm:rounded-[26px] bg-white border border-gray-100 shadow-[0_4px_24px_rgba(0,0,0,0.04)] hover:shadow-[0_12px_36px_rgba(0,0,0,0.08)] hover:-translate-y-1 w-full ${data?.class_card || ""}`}
                                         >
-                                            {/* Imagen del post */}
-                                            <div className="relative aspect-[16/10] overflow-hidden bg-neutral-100">
+                                            {/* Imagen con padding y esquinas redondeadas */}
+                                            <div className="relative w-full aspect-[16/10] overflow-hidden rounded-[16px] sm:rounded-[20px] bg-neutral-100 shrink-0">
                                                 <img
                                                     src={getPostImageUrl(post)}
-                                                    alt={post.title || post.name}
-                                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                                                    alt={post.title || post.name || "Artículo"}
+                                                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                                                     onError={(e) => {
                                                         e.target.onerror = null;
                                                         e.target.src = "/assets/img/noimage/no_img.jpg";
@@ -400,39 +392,47 @@ const BlogMicjc = ({
                                                 />
                                             </div>
 
-                                            {/* Contenido */}
-                                            <div className="p-6 flex flex-col flex-1 justify-between">
+                                            {/* Contenido inferior */}
+                                            <div className="pt-4 sm:pt-5 flex flex-col justify-between flex-grow">
                                                 <div>
-                                                    {/* Badge de categoría */}
-                                                    <div className="mb-3">
-                                                        <span className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-full bg-[#ECDFC7] border border-gray-200/80 text-sm font-semibold text-gray-800">
-                                                            <span className="w-3 h-3 rounded-full bg-[#A47D44] shrink-0" />
-                                                            <span>{post?.category?.name || "Categoría"}</span>
-                                                        </span>
-                                                    </div>
+                                                    {/* Categoría */}
+                                                    <span className="block text-base font-bold font-title tracking-normal text-[#2e515b] mb-1.5">
+                                                        {post?.category?.name || "Noticias"}
+                                                    </span>
 
                                                     {/* Título */}
-                                                    <h4 className="text-lg lg:text-2xl font-bold text-gray-900 group-hover:text-primary transition-colors line-clamp-2 leading-snug mb-2">
+                                                    <h4 className="text-lg sm:text-xl font-bold font-title text-[#2e515b] group-hover:text-[#60a9be] transition-colors duration-300 leading-snug line-clamp-2 mb-2">
                                                         {post.title || post.name}
                                                     </h4>
 
                                                     {/* Resumen */}
-                                                    <p className="text-sm lg:text-base text-[#222222] line-clamp-2 leading-relaxed">
-                                                        {extractText(post.extract || post.summary || post.description || "", 120)}
+                                                    <p className="text-sm sm:text-base text-[#2e515b] font-light leading-relaxed line-clamp-2 mb-4">
+                                                        {extractText(post.extract || post.summary || post.description || "", 130)}
                                                     </p>
                                                 </div>
 
-                                                {/* Meta inferior */}
-                                                <div className="mt-5 pt-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500 font-medium">
-                                                    <span>{formatShortDate(post.created_at || post.post_date)}</span>
-                                                    <span>{calculateReadTime(post.description || post.content)}</span>
+                                                {/* Footer: Fecha + tiempo de lectura + botón circular con flecha */}
+                                                <div className="flex items-center justify-between pt-3 mt-auto text-sm text-gray-400 font-medium gap-3">
+                                                    <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-wrap">
+                                                        <span className="flex items-center gap-1.5 shrink-0">
+                                                            <Calendar className="w-3.5 h-3.5 text-[#60a9be]" />
+                                                            {formatDate(post?.created_at || post?.post_date)}
+                                                        </span>
+                                                        <span className="flex items-center gap-1.5 shrink-0">
+                                                            <Clock className="w-3.5 h-3.5 text-[#60a9be]" />
+                                                            {calculateReadTime(post?.description || post?.content)}
+                                                        </span>
+                                                    </div>
+                                                    <div className="w-10 h-10 rounded-full bg-[#60a9be] group-hover:bg-[#2e515b] text-white flex items-center justify-center transition-colors duration-300 shadow-sm shrink-0">
+                                                        <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+                                                    </div>
                                                 </div>
                                             </div>
                                         </a>
                                     </article>
                                 </motion.div>
                             ))}
-                        </div>
+                        </motion.div>
                     )}
 
                     {/* Paginación */}
@@ -441,7 +441,7 @@ const BlogMicjc = ({
                             <button
                                 onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
                                 disabled={currentPage === 1}
-                                className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center border border-gray-200 text-gray-600 disabled:opacity-40 disabled:cursor-not-allowed hover:border-gray-400 hover:text-black transition-colors"
+                                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center border border-gray-200 text-[#2e515b] disabled:opacity-40 disabled:cursor-not-allowed hover:border-[#60a9be] hover:text-[#60a9be] transition-colors"
                                 aria-label="Página anterior"
                             >
                                 <ChevronLeft size={18} />
@@ -459,9 +459,9 @@ const BlogMicjc = ({
                                             <button
                                                 key={pageNumber}
                                                 onClick={() => setCurrentPage(pageNumber)}
-                                                className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl text-sm font-semibold transition-all ${currentPage === pageNumber
-                                                    ? "bg-black text-white shadow-xs"
-                                                    : "border border-gray-200 text-gray-700 hover:border-gray-400 hover:text-black"
+                                                className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full text-sm font-title font-semibold transition-all ${currentPage === pageNumber
+                                                    ? "bg-[#2e515b] text-white shadow-sm"
+                                                    : "border border-gray-200 text-[#2e515b] hover:border-[#60a9be] hover:text-[#60a9be]"
                                                     }`}
                                             >
                                                 {pageNumber}
@@ -484,7 +484,7 @@ const BlogMicjc = ({
                             <button
                                 onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
                                 disabled={currentPage === totalPages}
-                                className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center border border-gray-200 text-gray-600 disabled:opacity-40 disabled:cursor-not-allowed hover:border-gray-400 hover:text-black transition-colors"
+                                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center border border-gray-200 text-[#2e515b] disabled:opacity-40 disabled:cursor-not-allowed hover:border-[#60a9be] hover:text-[#60a9be] transition-colors"
                                 aria-label="Página siguiente"
                             >
                                 <ChevronRight size={18} />

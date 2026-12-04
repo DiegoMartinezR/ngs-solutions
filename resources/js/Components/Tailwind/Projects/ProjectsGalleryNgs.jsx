@@ -124,7 +124,7 @@ const ProjectsGalleryNgs = ({ data, items = [] }) => {
                             </div>
                         )}
 
-                        <h2 className="text-4xl md:text-5xl xl:text-6xl uppercase font-title font-bold text-neutral-dark">
+                        <h2 className="text-4xl md:text-5xl xl:text-6xl capitalize font-title font-bold text-neutral-dark">
                             <TextWithHighlight
                                 text={title}
                                 color="bg-secondary"

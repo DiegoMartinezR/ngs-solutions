@@ -391,7 +391,12 @@ const Sliders = () => {
                     Fillable.has("sliders", "name") && {
                         dataField: "name",
                         caption: "Titulo",
-                        width: "75%",
+                        width: "55%",
+                    },
+                    Fillable.has("sliders", "subtitle") && {
+                        dataField: "subtitle",
+                        caption: "Subtítulo",
+                        width: "20%",
                     },
                     Fillable.has("sliders", "bg_image") && {
                         dataField: "bg_image",
@@ -676,8 +681,13 @@ const Sliders = () => {
                                         required
                                     />
                                 )}
-                                {/* Subtítulo ocultado por requerimiento */}
-                                <input ref={subtitleRef} type="hidden" />
+                                {Fillable.has("sliders", "subtitle") && (
+                                    <InputFormGroup
+                                        eRef={subtitleRef}
+                                        label="Subtítulo"
+                                        col="col-12"
+                                    />
+                                )}
 
                                 {Fillable.has("sliders", "description") && (
                                     <TextareaFormGroup
@@ -951,7 +961,6 @@ const Sliders = () => {
                                                 eRef={buttonTextRef}
                                                 label="Texto del botón"
                                                 col="col-sm-6"
-                                                required
                                             />
                                         )}
                                         {Fillable.has(
@@ -962,7 +971,6 @@ const Sliders = () => {
                                                 eRef={buttonLinkRef}
                                                 label="URL del botón"
                                                 col="col-sm-6"
-                                                required
                                             />
                                         )}
                                         {Fillable.has(
