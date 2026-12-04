@@ -1,4 +1,4 @@
-# Imagen PHP-FPM para Larbis (Laravel 10 sobre PHP 8.2).
+# Imagen PHP-FPM para NGS Solutions (Laravel 10 sobre PHP 8.2).
 FROM php:8.2-fpm-bookworm
 
 ENV COMPOSER_ALLOW_SUPERUSER=1 \
@@ -26,11 +26,16 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 RUN mkdir -p "$COMPOSER_HOME" \
     && printf '{"config":{"policy":{"advisories":{"block":false}}}}\n' > "$COMPOSER_HOME/config.json"
 
-COPY php.ini /usr/local/etc/php/conf.d/zz-app.ini
-COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY docker/php/php.ini /usr/local/etc/php/conf.d/zz-app.ini
+COPY docker/php/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh && chmod +x /usr/local/bin/entrypoint.sh
 
 WORKDIR /var/www/html
+
+# Sembrar los recursos iniciales (logos, favicon, images.json) dentro de la imagen
+# para que Docker los copie automaticamente al volumen persistente assets_data la primera vez.
+COPY public/assets/resources /var/www/html/public/assets/resources
+RUN chown -R www-data:www-data /var/www/html/public/assets/resources
 
 ENTRYPOINT ["entrypoint.sh"]
 CMD ["php-fpm"]

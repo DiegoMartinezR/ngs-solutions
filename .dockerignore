@@ -1,0 +1,6 @@
+# Ignorar todo por defecto y enviar al build context solo lo necesario para docker/php/Dockerfile
+*
+!docker/php/
+!docker/php/**
+!public/assets/resources/
+!public/assets/resources/**

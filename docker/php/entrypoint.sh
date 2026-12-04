@@ -33,7 +33,8 @@ mkdir -p \
     storage/framework/testing \
     storage/framework/views \
     storage/logs \
-    bootstrap/cache
+    bootstrap/cache \
+    public/assets/resources
 
 # Symlinks que el repo no trae (estan en .gitignore).
 #   public/storage -> storage/app/public
@@ -85,7 +86,7 @@ VERSION="$(php artisan --version 2>/dev/null || echo Laravel)"
 # (cached_pages_routes -> storage/framework/cache/data/11/...). Si esas carpetas
 # quedan de root, php-fpm (www-data) ya no puede crear otras dentro y el
 # formulario de contacto revienta con "file_put_contents(...): Failed to open stream".
-chown -R www-data:www-data storage bootstrap/cache 2>/dev/null || true
+chown -R www-data:www-data storage bootstrap/cache public/assets/resources 2>/dev/null || true
 
 log "Listo: ${VERSION}"
 exec "$@"
